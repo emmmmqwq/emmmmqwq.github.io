@@ -1,0 +1,4897 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>小龙赫尔养成游戏</title>
+<style>
+:root {
+  --bg-deep: #1a0b2e;
+  --bg-light: #4a1a6b;
+  --card-bg: rgba(255, 255, 255, 0.96);
+  --teal: #00BFA5;
+  --gold: #FFB300;
+  --danger: #8B0000;
+  --magma: #ff6b35;
+  --text: #2d2d2d;
+  --text-light: #666;
+  --mood-irritable: #c0392b;
+  --mood-sleepy: #8e44ad;
+  --mood-calm: #00BFA5;
+  --mood-happy: #f39c12;
+  --mood-clingy: #e91e63;
+}
+* { margin: 0; padding: 0; box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+body {
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+  background: linear-gradient(135deg, var(--bg-deep) 0%, var(--bg-light) 50%, #2d1b4e 100%);
+  min-height: 100vh;
+  overflow-x: hidden;
+  color: var(--text);
+  position: relative;
+}
+
+#particles {
+  position: fixed;
+  top: 0; left: 0;
+  width: 100%; height: 100%;
+  pointer-events: none;
+  z-index: 0;
+}
+.particle {
+  position: absolute;
+  width: 4px; height: 4px;
+  background: radial-gradient(circle, rgba(255,179,0,0.8) 0%, rgba(255,107,53,0) 70%);
+  border-radius: 50%;
+  animation: float linear infinite;
+  filter: blur(1px);
+}
+@keyframes float {
+  0% { transform: translateY(100vh) translateX(0); opacity: 0; }
+  10% { opacity: 0.6; }
+  90% { opacity: 0.4; }
+  100% { transform: translateY(-10vh) translateX(50px); opacity: 0; }
+}
+
+.crystal-drop {
+  position: fixed;
+  z-index: 999;
+  font-size: 20px;
+  font-weight: 700;
+  color: var(--teal);
+  pointer-events: none;
+  text-shadow: 0 0 8px rgba(0,191,165,0.6);
+  animation: crystalFly 1.2s ease-in forwards;
+}
+@keyframes crystalFly {
+  0% { transform: translate(0,0) scale(1); opacity: 1; }
+  100% { transform: translate(var(--tx), var(--ty)) scale(0.5); opacity: 0; }
+}
+
+#main-container {
+  position: relative;
+  z-index: 1;
+  max-width: 480px;
+  margin: 0 auto;
+  min-height: 100vh;
+  padding: 12px;
+  display: flex;
+  flex-direction: column;
+}
+.card {
+  background: var(--card-bg);
+  border-radius: 24px;
+  border: 2px solid transparent;
+  background-clip: padding-box;
+  position: relative;
+  box-shadow: 0 8px 32px rgba(255, 107, 53, 0.15), 0 2px 8px rgba(0,0,0,0.1);
+  overflow: hidden;
+}
+.card::before {
+  content: "";
+  position: absolute;
+  inset: -2px;
+  border-radius: 26px;
+  background: linear-gradient(135deg, rgba(0,191,165,0.3) 0%, rgba(255,179,0,0.2) 50%, rgba(0,191,165,0.3) 100%);
+  z-index: -1;
+  opacity: 0.6;
+}
+.card::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: 24px;
+  background-image: repeating-linear-gradient(45deg, transparent, transparent 10px, rgba(0,191,165,0.03) 10px, rgba(0,191,165,0.03) 12px);
+  pointer-events: none;
+  z-index: 0;
+}
+
+#status-panel {
+  padding: 16px;
+  position: relative;
+  z-index: 2;
+  background: linear-gradient(to bottom, rgba(255,255,255,0.9), rgba(255,255,255,0.6));
+  backdrop-filter: blur(10px);
+  border-bottom: 1px solid rgba(0,191,165,0.1);
+}
+#top-bar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 12px;
+}
+#currency {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-weight: 700;
+  color: var(--teal);
+  font-size: 18px;
+}
+#currency .icon { width: 24px; height: 24px; }
+#days {
+  font-size: 13px;
+  color: var(--text-light);
+  font-weight: 300;
+  letter-spacing: 1px;
+}
+.stat-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+.stat-item {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.stat-label {
+  font-size: 11px;
+  color: var(--text-light);
+  display: flex;
+  justify-content: space-between;
+}
+.stat-bar {
+  height: 8px;
+  background: rgba(0,0,0,0.06);
+  border-radius: 4px;
+  overflow: hidden;
+  position: relative;
+}
+.stat-fill {
+  height: 100%;
+  border-radius: 4px;
+  transition: width 0.6s cubic-bezier(0.4, 0, 0.2, 1);
+  position: relative;
+}
+.stat-fill::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(90deg, transparent, rgba(255,255,255,0.3), transparent);
+  animation: shimmer 2s infinite;
+}
+@keyframes shimmer {
+  0% { transform: translateX(-100%); }
+  100% { transform: translateX(100%); }
+}
+.hunger .stat-fill { background: linear-gradient(90deg, #ff6b6b, #ff8e53); }
+.energy .stat-fill { background: linear-gradient(90deg, #4ecdc4, #44a3aa); }
+.intimacy .stat-fill { background: linear-gradient(90deg, #ff6b9d, #c44569); }
+.mood .stat-fill.irritable { background: linear-gradient(90deg, #c0392b, #e74c3c); }
+.mood .stat-fill.sleepy { background: linear-gradient(90deg, #8e44ad, #9b59b6); }
+.mood .stat-fill.calm { background: linear-gradient(90deg, #00BFA5, #1abc9c); }
+.mood .stat-fill.happy { background: linear-gradient(90deg, #f39c12, #f1c40f); }
+.mood .stat-fill.clingy { background: linear-gradient(90deg, #e91e63, #ff6b9d); }
+
+#mood-tag {
+  font-size: 11px;
+  font-weight: 700;
+  padding: 2px 8px;
+  border-radius: 10px;
+  color: white;
+}
+#mood-tag.irritable { background: var(--mood-irritable); }
+#mood-tag.sleepy { background: var(--mood-sleepy); }
+#mood-tag.calm { background: var(--mood-calm); }
+#mood-tag.happy { background: var(--mood-happy); }
+#mood-tag.clingy { background: var(--mood-clingy); }
+
+#character-area {
+  position: relative;
+  height: 340px;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  padding-bottom: 10px;
+  z-index: 2;
+}
+#herl {
+  position: relative;
+  width: 260px;
+  height: 300px;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+}
+#herl-img {
+  height: 300px;
+  width: auto;
+  max-width: 260px;
+  object-fit: contain;
+  filter: drop-shadow(0 8px 20px rgba(255,107,53,0.3));
+  animation: herlIdle 4s ease-in-out infinite;
+  transform-origin: center bottom;
+  user-select: none;
+  -webkit-user-drag: none;
+}
+@keyframes herlIdle {
+  0%, 100% { transform: translateY(0) rotate(-1.5deg); }
+  20% { transform: translateY(-4px) rotate(1deg); }
+  40% { transform: translateY(-2px) rotate(2.5deg); }
+  60% { transform: translateY(-5px) rotate(0.5deg); }
+  80% { transform: translateY(-1px) rotate(-1deg); }
+}
+#herl.sleeping #herl-img {
+  animation: herlSleep 4s ease-in-out infinite;
+  filter: drop-shadow(0 4px 12px rgba(255,107,53,0.15)) brightness(0.65);
+}
+@keyframes herlSleep {
+  0%, 100% { transform: scale(1); }
+  50% { transform: scale(1.03); }
+}
+#herl.kissing #herl-img { animation: herlKiss 0.8s ease-out; }
+@keyframes herlKiss {
+  0% { transform: translateY(0) rotate(0); }
+  40% { transform: translateY(-20px) rotate(-3deg) scale(1.05); }
+  100% { transform: translateY(0) rotate(0); }
+}
+#herl.hugging #herl-img { animation: herlHug 1.2s ease-in-out; }
+@keyframes herlHug {
+  0% { transform: scale(1); }
+  30% { transform: scale(1.06) rotate(-2deg); }
+  60% { transform: scale(1.04) rotate(2deg); }
+  100% { transform: scale(1); }
+}
+#herl.flaming #herl-img { animation: herlFlame 0.4s ease-in-out; }
+@keyframes herlFlame {
+  0% { transform: translate(0,0); }
+  25% { transform: translate(-4px, 3px) rotate(-2deg); }
+  50% { transform: translate(4px, -3px) rotate(2deg); }
+  75% { transform: translate(-3px, 4px); }
+  100% { transform: translate(0,0); }
+}
+#herl.eating #herl-img { animation: herlEat 0.6s ease-out; }
+@keyframes herlEat {
+  0% { transform: rotate(0); }
+  30% { transform: rotate(4deg) translateY(5px); }
+  60% { transform: rotate(-2deg); }
+  100% { transform: rotate(0); }
+}
+#herl.teasing #herl-img { animation: herlTease 0.7s ease-in-out; }
+@keyframes herlTease {
+  0% { transform: rotate(0); }
+  25% { transform: rotate(-5deg) translateX(-8px); }
+  50% { transform: rotate(5deg) translateX(8px); }
+  75% { transform: rotate(-3deg); }
+  100% { transform: rotate(0); }
+}
+#herl.gifting #herl-img { animation: herlGift 1s ease-out; }
+@keyframes herlGift {
+  0% { transform: scale(1); }
+  30% { transform: scale(1.08) rotate(-2deg); }
+  60% { transform: scale(1.05) rotate(2deg); }
+  100% { transform: scale(1); }
+}
+#herl.tail-wagging #herl-img { animation: herlTailWag 0.8s ease-in-out; }
+@keyframes herlTailWag {
+  0% { transform: rotate(0); }
+  25% { transform: rotate(8deg) translateX(5px); }
+  50% { transform: rotate(-6deg) translateX(-3px); }
+  75% { transform: rotate(4deg); }
+  100% { transform: rotate(0); }
+}
+
+#chest-zone {
+  position: absolute;
+  top: 35%;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 100px;
+  height: 90px;
+  cursor: pointer;
+  z-index: 10;
+  border-radius: 50%;
+}
+#tail-zone {
+  position: absolute;
+  bottom: 10%;
+  right: 5%;
+  width: 90px;
+  height: 120px;
+  cursor: pointer;
+  z-index: 10;
+  transform: rotate(-20deg);
+  border-radius: 40%;
+}
+
+body.night-mode {
+  background: linear-gradient(135deg, #0d0518 0%, #1a0b2e 50%, #0f0820 100%);
+}
+body.night-mode .particle { opacity: 0.3; }
+body.night-mode #status-panel {
+  background: linear-gradient(to bottom, rgba(30,20,50,0.9), rgba(20,10,40,0.6));
+}
+body.night-mode .stat-label,
+body.night-mode #days {
+  color: rgba(255,255,255,0.6);
+}
+
+#narrative {
+  padding: 12px 20px;
+  min-height: 60px;
+  background: linear-gradient(to bottom, rgba(0,191,165,0.05), transparent);
+  border-top: 1px solid rgba(0,191,165,0.1);
+  position: relative;
+  z-index: 2;
+}
+#narrative-text {
+  font-size: 14px;
+  line-height: 1.8;
+  color: var(--text);
+  text-align: center;
+  font-style: italic;
+  transition: opacity 0.3s;
+}
+
+#actions {
+  padding: 16px;
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 10px;
+  position: relative;
+  z-index: 2;
+}
+.action-btn {
+  background: linear-gradient(135deg, #fff 0%, #f8f9fa 100%);
+  border: 1.5px solid rgba(0,191,165,0.2);
+  border-radius: 16px;
+  padding: 12px 4px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text);
+  cursor: pointer;
+  transition: all 0.2s;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  box-shadow: 0 2px 8px rgba(0,0,0,0.04);
+}
+.action-btn:active {
+  transform: scale(0.95);
+  box-shadow: 0 1px 4px rgba(0,0,0,0.08);
+}
+.action-btn .icon {
+  font-size: 24px;
+  line-height: 1;
+}
+.action-btn.primary {
+  background: linear-gradient(135deg, var(--teal), #00a896);
+  color: white;
+  border-color: transparent;
+}
+.action-btn.gold {
+  background: linear-gradient(135deg, var(--gold), #ff9500);
+  color: white;
+  border-color: transparent;
+}
+.action-btn.danger {
+  background: linear-gradient(135deg, #e74c3c, #c0392b);
+  color: white;
+  border-color: transparent;
+}
+.action-btn.night {
+  background: linear-gradient(135deg, #2c3e50, #34495e);
+  color: white;
+  border-color: transparent;
+}
+
+.modal-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(0,0,0,0.5);
+  backdrop-filter: blur(4px);
+  z-index: 100;
+  display: none;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  opacity: 0;
+  transition: opacity 0.3s;
+}
+.modal-overlay.active {
+  display: flex;
+  opacity: 1;
+}
+.modal {
+  background: white;
+  border-radius: 24px;
+  width: 100%;
+  max-width: 420px;
+  max-height: 80vh;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+  transform: scale(0.9);
+  transition: transform 0.3s;
+}
+.modal-overlay.active .modal { transform: scale(1); }
+.modal-header {
+  padding: 20px;
+  border-bottom: 1px solid rgba(0,0,0,0.06);
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+.modal-title {
+  font-size: 18px;
+  font-weight: 700;
+  color: var(--text);
+}
+.modal-close {
+  width: 32px; height: 32px;
+  border-radius: 50%;
+  border: none;
+  background: rgba(0,0,0,0.06);
+  font-size: 18px;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.modal-body {
+  padding: 20px;
+  overflow-y: auto;
+  flex: 1;
+}
+
+.food-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+.food-item {
+  background: linear-gradient(135deg, #fafafa, #f5f5f5);
+  border: 2px solid transparent;
+  border-radius: 16px;
+  padding: 16px;
+  cursor: pointer;
+  transition: all 0.2s;
+  text-align: center;
+}
+.food-item:hover { border-color: var(--teal); transform: translateY(-2px); }
+.food-item.disliked {
+  opacity: 0.6;
+  background: linear-gradient(135deg, #f5f5f5, #eeeeee);
+}
+.food-item.disliked:hover { border-color: var(--danger); }
+.food-icon { font-size: 32px; margin-bottom: 8px; }
+.food-name { font-size: 14px; font-weight: 600; margin-bottom: 4px; }
+.food-desc { font-size: 11px; color: var(--text-light); }
+
+.tease-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+.tease-item {
+  background: linear-gradient(135deg, #fafafa, #f5f5f5);
+  border: 2px solid transparent;
+  border-radius: 16px;
+  padding: 16px;
+  cursor: pointer;
+  transition: all 0.2s;
+  text-align: center;
+}
+.tease-item:hover { border-color: var(--danger); transform: translateY(-2px); }
+.tease-icon { font-size: 32px; margin-bottom: 8px; }
+.tease-name { font-size: 14px; font-weight: 600; margin-bottom: 4px; }
+.tease-desc { font-size: 11px; color: var(--text-light); }
+
+.shop-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+.shop-item {
+  background: #fafafa;
+  border-radius: 16px;
+  padding: 16px;
+  text-align: center;
+  border: 2px solid transparent;
+  cursor: pointer;
+  transition: all 0.2s;
+}
+.shop-item:hover { border-color: var(--gold); }
+.shop-item .price {
+  color: var(--teal);
+  font-weight: 700;
+  margin-top: 8px;
+}
+
+.inventory-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+.inventory-item {
+  background: linear-gradient(135deg, #fafafa, #f5f5f5);
+  border: 2px solid transparent;
+  border-radius: 16px;
+  padding: 16px;
+  cursor: pointer;
+  transition: all 0.2s;
+  text-align: center;
+}
+.inventory-item:hover { border-color: var(--teal); transform: translateY(-2px); }
+.inventory-item .count {
+  font-size: 12px;
+  color: var(--text-light);
+  margin-top: 4px;
+}
+
+.collection-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 12px;
+}
+.collection-item {
+  aspect-ratio: 1;
+  background: linear-gradient(135deg, #fafafa, #f0f0f0);
+  border-radius: 16px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 12px;
+  text-align: center;
+  cursor: pointer;
+  transition: all 0.2s;
+  border: 2px solid transparent;
+}
+.collection-item:hover { border-color: var(--teal); transform: scale(1.05); }
+.collection-item .item-icon { font-size: 28px; margin-bottom: 6px; }
+.collection-item .item-name { font-size: 11px; font-weight: 600; }
+
+.achievement-grid {
+  display: grid;
+  gap: 10px;
+}
+.achievement-card {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 14px;
+  background: #fafafa;
+  border-radius: 16px;
+  border: 2px solid transparent;
+  transition: all 0.2s;
+}
+.achievement-card.unlocked {
+  border-color: var(--gold);
+  background: linear-gradient(135deg, rgba(255,179,0,0.05), rgba(255,179,0,0.1));
+}
+.achievement-card.locked { opacity: 0.5; }
+.achievement-icon {
+  width: 48px; height: 48px;
+  border-radius: 12px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 24px;
+  background: #eee;
+  flex-shrink: 0;
+}
+.achievement-card.unlocked .achievement-icon {
+  background: linear-gradient(135deg, var(--gold), #ff8c00);
+}
+.achievement-info h4 { font-size: 14px; margin-bottom: 2px; }
+.achievement-info p { font-size: 11px; color: var(--text-light); }
+
+#care-minigame {
+  position: relative;
+  width: 100%;
+  height: 200px;
+  background: linear-gradient(135deg, rgba(0,191,165,0.1), rgba(0,191,165,0.05));
+  border-radius: 16px;
+  overflow: hidden;
+  cursor: crosshair;
+}
+.care-particle {
+  position: absolute;
+  width: 20px; height: 20px;
+  background: radial-gradient(circle, rgba(0,191,165,0.6), transparent);
+  border-radius: 50%;
+  pointer-events: none;
+  animation: careFloat 2s ease-out forwards;
+}
+@keyframes careFloat {
+  0% { transform: scale(0); opacity: 1; }
+  100% { transform: scale(2); opacity: 0; }
+}
+
+#polish-game {
+  position: relative;
+  width: 100%;
+  height: 240px;
+  background: linear-gradient(135deg, rgba(255,179,0,0.08), rgba(0,191,165,0.05));
+  border-radius: 20px;
+  overflow: hidden;
+  user-select: none;
+}
+.polish-head {
+  position: absolute;
+  bottom: 20px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 140px;
+  height: 160px;
+}
+.polish-horn {
+  position: absolute;
+  top: 0;
+  width: 24px;
+  height: 70px;
+  background: linear-gradient(180deg, #8b7355 0%, #a0522d 50%, #6b4423 100%);
+  border-radius: 12px 12px 4px 4px;
+  cursor: pointer;
+  transition: filter 0.3s;
+  box-shadow: 0 2px 8px rgba(0,0,0,0.15);
+}
+.polish-horn.left { left: 20px; transform: rotate(-12deg); }
+.polish-horn.right { right: 20px; transform: rotate(12deg); }
+.polish-horn:hover { filter: brightness(1.1); }
+.horn-shine {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: linear-gradient(135deg, rgba(255,179,0,0) 0%, rgba(255,179,0,0.4) 50%, rgba(255,179,0,0) 100%);
+  opacity: 0;
+  transition: opacity 0.5s;
+  pointer-events: none;
+}
+.horn-shine.active { opacity: 1; }
+.polish-face {
+  position: absolute;
+  bottom: 0;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 100px;
+  height: 90px;
+  background: linear-gradient(180deg, #c68642 0%, #a0522d 100%);
+  border-radius: 50px 50px 40px 40px;
+}
+.polish-eye {
+  position: absolute;
+  top: 30px;
+  width: 16px;
+  height: 20px;
+  background: radial-gradient(ellipse at 30% 30%, #fff 0%, #ffd700 30%, #ff8c00 70%, #8b0000 100%);
+  border-radius: 50%;
+  box-shadow: 0 0 6px rgba(255,179,0,0.3);
+}
+.polish-eye.left { left: 22px; }
+.polish-eye.right { right: 22px; }
+.polish-pupil {
+  position: absolute;
+  top: 50%; left: 50%;
+  transform: translate(-50%, -50%);
+  width: 5px; height: 12px;
+  background: #1a0b2e;
+  border-radius: 50%;
+}
+#polish-progress {
+  position: absolute;
+  top: 12px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 80%;
+  height: 6px;
+  background: rgba(0,0,0,0.08);
+  border-radius: 3px;
+  overflow: hidden;
+}
+#polish-progress-bar {
+  height: 100%;
+  width: 0%;
+  background: linear-gradient(90deg, var(--gold), #ff8c00);
+  border-radius: 3px;
+  transition: width 0.3s;
+}
+#polish-hint {
+  position: absolute;
+  top: 28px;
+  left: 50%;
+  transform: translateX(-50%);
+  font-size: 13px;
+  color: var(--text-light);
+  white-space: nowrap;
+}
+.polish-sparkle {
+  position: absolute;
+  width: 12px; height: 12px;
+  background: radial-gradient(circle, var(--gold), transparent);
+  border-radius: 50%;
+  pointer-events: none;
+  animation: sparklePop 0.6s ease-out forwards;
+}
+@keyframes sparklePop {
+  0% { transform: scale(0); opacity: 1; }
+  100% { transform: scale(2); opacity: 0; }
+}
+#polish-controls {
+  margin-top: 14px;
+  display: flex;
+  gap: 10px;
+}
+#polish-controls .action-btn {
+  flex: 1;
+  font-size: 12px;
+  padding: 10px 2px;
+}
+
+#hoard-pile {
+  position: absolute;
+  bottom: 80px;
+  right: 20px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  max-width: 100px;
+  z-index: 5;
+}
+.hoard-item {
+  font-size: 28px;
+  cursor: pointer;
+  animation: hoardBounce 0.5s ease-out;
+  transition: transform 0.2s;
+}
+.hoard-item:hover { transform: scale(1.2); }
+@keyframes hoardBounce {
+  0% { transform: scale(0) rotate(0deg); }
+  50% { transform: scale(1.3) rotate(10deg); }
+  100% { transform: scale(1) rotate(0deg); }
+}
+
+#notification {
+  position: fixed;
+  top: 20px;
+  left: 50%;
+  transform: translateX(-50%) translateY(-100px);
+  background: linear-gradient(135deg, var(--teal), #00897b);
+  color: white;
+  padding: 12px 24px;
+  border-radius: 24px;
+  font-size: 14px;
+  font-weight: 600;
+  box-shadow: 0 4px 20px rgba(0,191,165,0.3);
+  z-index: 200;
+  transition: transform 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+  pointer-events: none;
+  white-space: nowrap;
+}
+#notification.show {
+  transform: translateX(-50%) translateY(0);
+}
+
+#flame-effect {
+  position: absolute;
+  top: 50%; left: 50%;
+  transform: translate(-50%, -50%);
+  width: 120px; height: 120px;
+  pointer-events: none;
+  z-index: 50;
+  display: none;
+}
+.flame-particle {
+  position: absolute;
+  width: 14px; height: 14px;
+  background: radial-gradient(circle, var(--gold), var(--magma), transparent);
+  border-radius: 50%;
+  animation: flameBurst 0.8s ease-out forwards;
+}
+@keyframes flameBurst {
+  0% { transform: translate(0, 0) scale(1); opacity: 1; }
+  100% { transform: translate(var(--tx), var(--ty)) scale(0); opacity: 0; }
+}
+
+@media (max-width: 400px) {
+  #actions { grid-template-columns: repeat(4, 1fr); gap: 8px; }
+  .action-btn { padding: 10px 2px; font-size: 12px; }
+  .action-btn .icon { font-size: 20px; }
+  #character-area { height: 300px; }
+  #herl { width: 220px; height: 260px; }
+  #herl-img { height: 260px; max-width: 220px; }
+}
+::-webkit-scrollbar { width: 6px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: rgba(0,191,165,0.3); border-radius: 3px; }
+
+/* ===== 语言气泡 ===== */
+.speech-bubble {
+  position: absolute;
+  background: white;
+  border-radius: 16px;
+  padding: 8px 14px;
+  font-size: 13px;
+  color: var(--text);
+  box-shadow: 0 2px 12px rgba(0,0,0,0.12);
+  z-index: 60;
+  pointer-events: auto;
+  max-width: 180px;
+  animation: bubblePop 0.3s ease-out;
+  transition: opacity 0.8s ease-out;
+}
+.speech-bubble::after {
+  content: "";
+  position: absolute;
+  bottom: -6px;
+  left: 20px;
+  width: 0; height: 0;
+  border-left: 6px solid transparent;
+  border-right: 6px solid transparent;
+  border-top: 6px solid white;
+}
+.speech-bubble.fade-out {
+  opacity: 0;
+  pointer-events: none;
+}
+@keyframes bubblePop {
+  0% { transform: scale(0.6) translateY(10px); opacity: 0; }
+  100% { transform: scale(1) translateY(0); opacity: 1; }
+}
+
+/* ===== 状态切换边缘提示 ===== */
+.mood-flash {
+  position: fixed;
+  bottom: 80px;
+  left: 50%;
+  transform: translateX(-50%) translateY(20px);
+  background: rgba(0,0,0,0.7);
+  color: white;
+  padding: 8px 18px;
+  border-radius: 20px;
+  font-size: 13px;
+  z-index: 180;
+  opacity: 0;
+  transition: all 0.4s ease-out;
+  pointer-events: none;
+  white-space: nowrap;
+}
+.mood-flash.show {
+  opacity: 1;
+  transform: translateX(-50%) translateY(0);
+}
+
+/* ===== 洗澡泡泡 ===== */
+.bath-bubble {
+  position: absolute;
+  width: 40px; height: 40px;
+  background: radial-gradient(circle at 35% 35%, rgba(255,255,255,0.9), rgba(0,191,165,0.4));
+  border-radius: 50%;
+  border: 1.5px solid rgba(255,255,255,0.6);
+  cursor: pointer;
+  z-index: 10;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 18px;
+  animation: bubbleFloat 3s ease-in-out infinite;
+  box-shadow: 0 2px 8px rgba(0,191,165,0.2);
+}
+@keyframes bubbleFloat {
+  0%, 100% { transform: translateY(0) rotate(0deg); }
+  50% { transform: translateY(-10px) rotate(5deg); }
+}
+.bath-bubble.popped {
+  animation: bubblePopVibrate 0.3s ease-out forwards;
+}
+@keyframes bubblePopVibrate {
+  0% { transform: scale(1); }
+  20% { transform: scale(1.15) rotate(-5deg); }
+  40% { transform: scale(0.9) rotate(5deg); }
+  60% { transform: scale(1.05) rotate(-3deg); }
+  80% { transform: scale(0.95) rotate(2deg); }
+  100% { transform: scale(0) rotate(0deg); opacity: 0; }
+}
+
+/* ===== 轨迹跟随 ===== */
+#trail-svg {
+  pointer-events: none;
+}
+#trail-finger {
+  transition: none;
+}
+.trail-dot {
+  position: absolute;
+  width: 8px; height: 8px;
+  background: var(--gold);
+  border-radius: 50%;
+  opacity: 0.6;
+  pointer-events: none;
+  z-index: 3;
+}
+
+/* ===== 洗澡后蒸汽 ===== */
+.steam-particle {
+  position: absolute;
+  width: 20px; height: 20px;
+  background: radial-gradient(circle, rgba(255,255,255,0.4), transparent);
+  border-radius: 50%;
+  pointer-events: none;
+  animation: steamRise 1.5s ease-out forwards;
+}
+@keyframes steamRise {
+  0% { transform: translateY(0) scale(1); opacity: 0.6; }
+  100% { transform: translateY(-60px) scale(2); opacity: 0; }
+}
+
+</style>
+</head>
+<body>
+
+<div id="particles"></div>
+<div id="notification"></div>
+<div id="flame-effect"></div>
+
+<div id="main-container">
+  <div class="card">
+    <div id="status-panel">
+      <div id="top-bar">
+        <div id="currency">
+          <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/>
+          </svg>
+          <span id="crystal-count">100</span>
+        </div>
+        <div style="display:flex;align-items:center;gap:8px;">
+          <div id="days">相伴第 <span id="day-count">1</span> 天</div>
+          <button onclick="resetGame()" style="background:rgba(0,0,0,0.06);border:none;border-radius:12px;padding:4px 10px;font-size:11px;color:var(--text-light);cursor:pointer;">从头开始</button>
+        </div>
+      </div>
+      <div class="stat-grid">
+        <div class="stat-item hunger">
+          <div class="stat-label"><span>饥饿值</span><span id="hunger-val">0%</span></div>
+          <div class="stat-bar"><div class="stat-fill" id="hunger-bar" style="width:0%"></div></div>
+        </div>
+        <div class="stat-item energy">
+          <div class="stat-label"><span>精力值</span><span id="energy-val">90%</span></div>
+          <div class="stat-bar"><div class="stat-fill" id="energy-bar" style="width:90%"></div></div>
+        </div>
+        <div class="stat-item intimacy">
+          <div class="stat-label"><span>亲密度</span><span id="intimacy-val">0%</span></div>
+          <div class="stat-bar"><div class="stat-fill" id="intimacy-bar" style="width:0%"></div></div>
+        </div>
+        <div class="stat-item mood">
+          <div class="stat-label">
+            <span>心情值</span>
+            <span id="mood-val">50%</span>
+            <span id="mood-tag" class="calm">平静</span>
+          </div>
+          <div class="stat-bar"><div class="stat-fill calm" id="mood-bar" style="width:50%"></div></div>
+        </div>
+      </div>
+    </div>
+
+    <div id="hoard-pile"></div>
+
+    <div id="character-area">
+      <div id="herl">
+        <div id="chest-zone"></div>
+        <div id="tail-zone"></div>
+        <img id="herl-img" src="herl.png" alt="小龙赫尔" draggable="false">
+      </div>
+    </div>
+
+    <div id="narrative">
+      <p id="narrative-text">他把尾巴尖递给你，金瞳懒洋洋地抬了一下。</p>
+    </div>
+
+    <div id="actions">
+      <!-- 日间模式按钮 -->
+      <button class="action-btn day-btn" onclick="openFoodPanel()">
+        <span class="icon">🥩</span><span>喂食</span>
+      </button>
+      <button class="action-btn day-btn" onclick="doKiss()">
+        <span class="icon">💋</span><span>亲亲</span>
+      </button>
+      <button class="action-btn day-btn" onclick="doHug()">
+        <span class="icon">🤗</span><span>抱抱</span>
+      </button>
+      <button class="action-btn day-btn danger" onclick="openTeasePanel()">
+        <span class="icon">😈</span><span>捉弄</span>
+      </button>
+      <button class="action-btn day-btn" onclick="openBath()">
+        <span class="icon">🛁</span><span>洗澡</span>
+      </button>
+      <button class="action-btn day-btn gold" onclick="openShop()">
+        <span class="icon">🏪</span><span>杂货铺</span>
+      </button>
+      <button class="action-btn day-btn primary" onclick="openInventory()">
+        <span class="icon">🎒</span><span>背包送礼</span>
+      </button>
+      <button class="action-btn day-btn primary" onclick="openCollection()">
+        <span class="icon">🏆</span><span>藏品柜</span>
+      </button>
+      <button class="action-btn day-btn" onclick="toggleSleep()" style="grid-column: span 2;">
+        <span class="icon">🌙</span><span id="sleep-btn-text">睡觉</span>
+      </button>
+      <button class="action-btn day-btn" id="companion-btn" onclick="openCompanion()" style="grid-column: span 2;">
+        <span class="icon">📖</span><span id="companion-text">陪伴模式</span>
+      </button>
+
+      <!-- 夜间模式按钮（默认隐藏） -->
+      <button class="action-btn night-btn night" onclick="nightWatch()" style="display:none;">
+        <span class="icon">👁️</span><span>守夜</span>
+      </button>
+      <button class="action-btn night-btn night" onclick="nightStealKiss()" style="display:none;">
+        <span class="icon">💋</span><span>偷亲</span>
+      </button>
+      <button class="action-btn night-btn night" onclick="nightTail()" style="display:none;">
+        <span class="icon">🌀</span><span>卷尾巴</span>
+      </button>
+      <button class="action-btn night-btn night" onclick="nightPhoto()" style="display:none;">
+        <span class="icon">📷</span><span>拍睡颜</span>
+      </button>
+      <button class="action-btn night-btn" onclick="toggleSleep()" style="display:none;grid-column: span 4;">
+        <span class="icon">☀️</span><span id="wake-btn-text">唤醒</span>
+      </button>
+    </div>
+
+  </div>
+</div>
+
+<div class="modal-overlay" id="food-modal">
+  <div class="modal">
+    <div class="modal-header">
+      <div class="modal-title">龙族食谱</div>
+      <button class="modal-close" onclick="closeModal('food-modal')">×</button>
+    </div>
+    <div class="modal-body">
+      <p style="font-size:13px;color:var(--text-light);margin-bottom:12px;">所有食物混在一起，自己摸索赫尔口味吧。</p>
+      <div class="food-grid" id="food-items"></div>
+    </div>
+  </div>
+</div>
+
+<div class="modal-overlay" id="tease-modal">
+  <div class="modal">
+    <div class="modal-header">
+      <div class="modal-title">捉弄赫尔</div>
+      <button class="modal-close" onclick="closeModal('tease-modal')">×</button>
+    </div>
+    <div class="modal-body">
+      <p style="font-size:13px;color:var(--text-light);margin-bottom:12px;">不同心情下捉弄他，反应完全不同。小心他记仇。</p>
+      <div class="tease-grid" id="tease-options"></div>
+    </div>
+  </div>
+</div>
+
+<div class="modal-overlay" id="bath-modal">
+  <div class="modal" style="max-height:90vh;">
+    <div class="modal-header">
+      <div class="modal-title">给赫尔洗澡</div>
+      <button class="modal-close" onclick="closeBath()">×</button>
+    </div>
+    <div class="modal-body" id="bath-body">
+      <div id="bath-phase-intro" style="text-align:center;padding:20px;">
+        <p style="font-size:16px;color:var(--text);margin-bottom:12px;">赫尔要洗澡啦</p>
+        <p style="font-size:13px;color:var(--text-light);margin-bottom:20px;" id="bath-mood-hint"></p>
+        <button class="action-btn primary" onclick="startBath()" style="padding:14px 32px;">
+          <span class="icon">🚿</span><span>开始洗澡</span>
+        </button>
+      </div>
+      <div id="bath-phase-bubble" style="display:none;position:relative;height:300px;background:linear-gradient(180deg,rgba(0,191,165,0.1),rgba(0,191,165,0.05));border-radius:16px;overflow:hidden;">
+        <div style="position:absolute;top:12px;left:50%;transform:translateX(-50%);font-size:14px;font-weight:600;color:var(--teal);">
+          戳泡泡！<span id="bubble-timer">6</span>秒
+        </div>
+        <div style="position:absolute;top:36px;left:50%;transform:translateX(-50%);font-size:12px;color:var(--text-light);" id="bubble-score">已消除: 0</div>
+      </div>
+      <div id="bath-phase-transition" style="display:none;text-align:center;padding:40px;">
+        <p style="font-size:16px;color:var(--text);margin-bottom:20px;" id="bath-transition-text"></p>
+        <button class="action-btn primary" onclick="enterTrailPhase()" style="padding:14px 32px;">
+          <span class="icon">✨</span><span>继续擦龙角</span>
+        </button>
+      </div>
+      <div id="bath-phase-trail" style="display:none;position:relative;height:280px;background:linear-gradient(180deg,rgba(255,179,0,0.08),rgba(0,191,165,0.05));border-radius:16px;overflow:hidden;touch-action:none;">
+        <svg id="trail-svg" style="position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:1;">
+          <path id="trail-path" d="" stroke="rgba(0,191,165,0.3)" stroke-width="3" stroke-dasharray="8,4" fill="none"/>
+        </svg>
+        <div style="position:absolute;top:12px;left:50%;transform:translateX(-50%);font-size:14px;font-weight:600;color:var(--gold);z-index:5;">
+          手指跟随虚线擦龙角
+        </div>
+        <div style="position:absolute;top:36px;left:50%;transform:translateX(-50%);font-size:12px;color:var(--text-light);z-index:5;" id="trail-progress">进度: 0%</div>
+        <div id="trail-finger" style="position:absolute;width:24px;height:24px;background:radial-gradient(circle,rgba(0,191,165,0.6),transparent);border-radius:50%;pointer-events:none;z-index:4;display:none;"></div>
+      </div>
+      <div id="bath-phase-shake" style="display:none;text-align:center;padding:40px;">
+        <p style="font-size:18px;margin-bottom:12px;">💦 赫尔甩身！水珠溅了你一脸</p>
+        <p style="font-size:13px;color:var(--text-light);margin-bottom:20px;" id="bath-result-text"></p>
+        <button class="action-btn primary" onclick="finishBath()">
+          <span class="icon">✅</span><span>完成</span>
+        </button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="modal-overlay" id="shop-modal">
+  <div class="modal">
+    <div class="modal-header">
+      <div class="modal-title">龙族杂货铺</div>
+      <button class="modal-close" onclick="closeModal('shop-modal')">×</button>
+    </div>
+    <div class="modal-body">
+      <div class="shop-grid" id="shop-items"></div>
+    </div>
+  </div>
+</div>
+
+<div class="modal-overlay" id="inventory-modal">
+  <div class="modal">
+    <div class="modal-header">
+      <div class="modal-title">背包送礼</div>
+      <button class="modal-close" onclick="closeModal('inventory-modal')">×</button>
+    </div>
+    <div class="modal-body">
+      <p style="font-size:13px;color:var(--text-light);margin-bottom:12px;">选择物品送给赫尔，心情不同时他的反应也不同。</p>
+      <div class="inventory-grid" id="inventory-items"></div>
+      <div id="inventory-empty" style="text-align:center;color:var(--text-light);padding:20px;display:none;">
+        背包空空如也，先去杂货铺买点东西吧。
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="modal-overlay" id="collection-modal">
+  <div class="modal">
+    <div class="modal-header">
+      <div class="modal-title">藏品柜</div>
+      <button class="modal-close" onclick="closeModal('collection-modal')">×</button>
+    </div>
+    <div class="modal-body">
+      <div class="collection-grid" id="collection-items"></div>
+    </div>
+  </div>
+</div>
+
+<div class="modal-overlay" id="companion-modal">
+  <div class="modal">
+    <div class="modal-header">
+      <div class="modal-title">陪伴模式</div>
+      <button class="modal-close" onclick="closeModal('companion-modal')">×</button>
+    </div>
+    <div class="modal-body">
+      <p style="font-size:14px;color:var(--text);margin-bottom:8px;">赫尔会安静地守在旁边。</p>
+      <p style="font-size:12px;color:var(--text-light);margin-bottom:20px;">调整心情自然衰减的速度，适合学习或工作时开启。</p>
+      <div style="margin-bottom:20px;">
+        <div style="display:flex;justify-content:space-between;font-size:12px;color:var(--text-light);margin-bottom:8px;">
+          <span>不掉心情</span><span>正常衰减</span>
+        </div>
+        <input type="range" id="companion-slider" min="0" max="100" value="100" style="width:100%;accent-color:var(--teal);" oninput="updateCompanionLabel()">
+        <div style="text-align:center;margin-top:8px;font-size:13px;color:var(--teal);font-weight:600;" id="companion-label">当前：正常衰减</div>
+      </div>
+      <button class="action-btn primary" onclick="toggleCompanionActive()" id="companion-toggle-btn" style="width:100%;">
+        <span class="icon">📖</span><span id="companion-toggle-text">开启陪伴</span>
+      </button>
+    </div>
+  </div>
+</div>
+
+<div class="modal-overlay" id="achievement-modal">
+  <div class="modal">
+    <div class="modal-header">
+      <div class="modal-title">成就</div>
+      <button class="modal-close" onclick="closeModal('achievement-modal')">×</button>
+    </div>
+    <div class="modal-body">
+      <div class="achievement-grid" id="achievement-list"></div>
+    </div>
+  </div>
+</div>
+<script>
+/* ===== v3心情档位倒计时系统 ===== */
+const MOOD_TIERS = [
+  { name: 'irritable', label: '烦躁', min: 0, max: 20, decay: 0, interval: 0 },
+  { name: 'sleepy', label: '困倦', min: 21, max: 40, decay: 1, interval: 5000 },
+  { name: 'calm', label: '平静', min: 41, max: 60, decay: 1, interval: 2000 },
+  { name: 'happy', label: '开心', min: 61, max: 80, decay: 1, interval: 2000 },
+  { name: 'clingy', label: '黏人', min: 81, max: 100, decay: 1, interval: 2000 }
+];
+
+let moodCountdown = { timer: null, nextTick: 0, currentTier: 2 };
+
+function getMoodTierIndex() {
+  return MOOD_TIERS.findIndex(t => {
+    const m = game.stats.mood;
+    return m >= t.min && m <= t.max;
+  });
+}
+
+const TIER_TRANSITION_TEXT = {
+  'clingy->happy': '焰香浓了一度又淡下去…',
+  'happy->calm': '尾巴尖不敲了，安静下来。',
+  'calm->sleepy': '眼皮开始往下坠。',
+  'sleepy->irritable': '金瞳里的光暗成微光。'
+};
+
+function startMoodCountdown() {
+  if (moodCountdown.timer) clearInterval(moodCountdown.timer);
+  moodCountdown.currentTier = getMoodTierIndex();
+  moodCountdown.nextTick = 0;
+  tickMoodCountdown();
+  moodCountdown.timer = setInterval(tickMoodCountdown, 1000);
+}
+
+function tickMoodCountdown() {
+  const tierIdx = getMoodTierIndex();
+  const tier = MOOD_TIERS[tierIdx];
+
+  if (tier.decay > 0) {
+    moodCountdown.nextTick += 1000;
+    const rate = game.flags.companionActive ? (game.flags.companionRate / 100) : 1;
+    const adjustedInterval = tier.interval / (rate || 0.001);
+    if (moodCountdown.nextTick >= adjustedInterval) {
+      moodCountdown.nextTick = 0;
+      if (game.stats.mood > tier.min) {
+        const decayAmount = tier.decay * rate;
+        game.stats.mood = Math.max(tier.min, game.stats.mood - decayAmount);
+        const newIdx = getMoodTierIndex();
+        if (newIdx !== moodCountdown.currentTier) {
+          const key = MOOD_TIERS[moodCountdown.currentTier].name + '->' + MOOD_TIERS[newIdx].name;
+          const text = TIER_TRANSITION_TEXT[key];
+          if (text) showMoodFlash(text);
+          moodCountdown.currentTier = newIdx;
+        }
+      }
+    }
+  }
+  updateUI();
+}
+
+function showMoodFlash(text) {
+  let el = document.getElementById('mood-flash');
+  if (!el) {
+    el = document.createElement('div');
+    el.id = 'mood-flash';
+    el.className = 'mood-flash';
+    document.body.appendChild(el);
+  }
+  el.textContent = text;
+  el.classList.add('show');
+  setTimeout(() => el.classList.remove('show'), 2500);
+}
+
+function moodJump(delta) {
+  const oldTier = getMoodState();
+  game.stats.mood = Math.max(0, Math.min(100, game.stats.mood + delta));
+  const newTier = getMoodState();
+  if (oldTier !== newTier) {
+    const key = oldTier + '->' + newTier;
+    const text = TIER_TRANSITION_TEXT[key];
+    if (text) showMoodFlash(text);
+    moodCountdown.currentTier = getMoodTierIndex();
+  }
+  updateUI();
+}
+
+
+/* ===== v3待机语言气泡系统 ===== */
+const IDLE_LINES = {
+  irritable: [
+    '……看什么。',
+    '尾巴尖敲地，像倒计时。',
+    '焰香里混着不耐烦。离远点。',
+    '龙角低垂，懒得抬头。',
+    '尾巴甩到身侧，力道很大。',
+    '……别碰。',
+    '金瞳半眯，尾巴僵着。',
+    '鳞片竖了一下，又伏下去。',
+    '哼了一声，尾巴拍地。',
+    '龙角蹭了蹭地面，像在磨爪子。'
+  ],
+  sleepy: [
+    '……再戳，就醒了。',
+    '眼皮重得抬不起来。',
+    '尾巴软软地铺在地上，像条河。',
+    '金瞳半睁，随时要倒。',
+    '打了个哈欠，焰香淡下去。',
+    '……困。',
+    '尾巴尖偶尔抽一下，梦里在卷东西。',
+    '龙角歪向一边，像在说梦话。',
+    '哼了一声，眼睛没睁。',
+    '……别吵。'
+  ],
+  calm: [
+    '尾巴有一搭没一搭地敲着地面。',
+    '金瞳懒洋洋地抬了一下。',
+    '焰香淡淡的，像柑橘草木。',
+    '尾巴尖卷成问号，又弹直。',
+    '卷住一片空气，假装没事。',
+    '……有事？',
+    '龙角在光下泛着淡熔金色。',
+    '尾巴尖敲了敲地面，像在等。',
+    '……过来。',
+    '鳞片反光，眯着眼。'
+  ],
+  happy: [
+    '尾巴尖轻轻敲了敲地面。',
+    '金瞳里的光浮起来。',
+    '把龙角低下来，示意可以摸。',
+    '尾巴卷住一片衣角，力道刚好。',
+    '歪头看，尾巴敲出轻快节奏。',
+    '……摸这里。',
+    '龙角蹭了蹭空气，像在撒娇。',
+    '尾巴尖在地面画圈。',
+    '焰香浓了一度。',
+    '……再近一点。'
+  ],
+  clingy: [
+    '过来。',
+    '尾巴卷成心形，维持了三秒。',
+    '金瞳里只映得出一个人影。',
+    '数着脚步声。',
+    '尾巴缠得很紧，不肯松。',
+    '……抱我。',
+    '龙角抵过来，说"继续"。',
+    '尾巴尖在地面写名字。',
+    '焰香包围过来，浓得化不开。',
+    '……别走。'
+  ]
+};
+
+const HUNGER_LINES = [
+  '……喂我。',
+  '尾巴把空盘子推向这边。',
+  '金瞳盯着盘子的方向，像在说"饿了"。',
+  '嗅了嗅空气，尾巴尖朝厨房偏了偏。',
+  '肚子叫了一声，假装没听见。',
+  '……饿了。',
+  '尾巴把空盘子敲得咚咚响。',
+  '金瞳盯着食物的方向。',
+  '龙角低垂，尾巴尖朝厨房指。',
+  '肚子又叫了一声，尾巴烦躁地拍地。'
+];
+
+const COMPANION_LINES = [
+  '……忙你的，我在。',
+  '尾巴尖敲了一下地面，像在催"继续"。',
+  '金瞳半眯着，没睡，在守。',
+  '焰香淡淡的，不吵你。',
+  '卷住一片空气，假装没在看。',
+  '……别回头，专心。',
+  '尾巴铺成扇形，占了一小块地面，圈了个领地。',
+  '龙角低垂，呼吸很轻，存在感却很强。',
+  '数着你翻页或敲键盘的次数。',
+  '金瞳里的光暗着，耳朵却竖着。',
+  '……累了就叫我，不吵你。',
+  '尾巴尖偶尔动一下，确认你还在。',
+  '焰香混在空气里，像在说"我在这儿"。',
+  '下巴搁在前爪上，目光落在你那边。',
+  '……忙完这一页，记得看我一眼。'
+];
+
+const CLICK_LINES = {
+  irritable: ['戳够了？', '……手不想要了？', '再戳，记仇。', '尾巴护住龙角，不给碰。', '金瞳里写着"别烦我"。'],
+  sleepy: ['……再戳一下，我就醒了，你负责。', '尾巴软软地卷住手指。', '哼了一声，眼睛没睁。', '龙角歪向一边，像在说"困"。', '尾巴尖在手背上敲了一下，像在说"乖"。'],
+  calm: ['尾巴尖卷成问号。', '金瞳微眯，示意继续。', '卷住手指，力道刚好。', '龙角蹭了蹭手心。', '尾巴敲地，像在说"在呢"。'],
+  happy: ['戳这里，不如亲这里。', '尾巴卷住手腕，拉过去。', '金瞳弯成月牙。', '低头把龙角凑到唇边。', '尾巴尖在手心里画圈。'],
+  clingy: ['戳这里，不如亲这里。', '尾巴缠紧腰。', '金瞳烧得滚烫。', '拉进尾巴圈里。', '龙角抵过来，说"继续"。']
+};
+
+let idleTimer = null;
+let hungerBubbleTimer = null;
+
+function showSpeechBubble(text, x, y, duration) {
+  duration = duration || 3000;
+  const area = document.getElementById('character-area');
+  if (!area) return;
+  const bubble = document.createElement('div');
+  bubble.className = 'speech-bubble';
+  bubble.textContent = text;
+  const rect = area.getBoundingClientRect();
+  const bx = x || (rect.width / 2 + (Math.random() - 0.5) * 80);
+  const by = y || (rect.height * 0.15);
+  bubble.style.left = bx + 'px';
+  bubble.style.top = by + 'px';
+  bubble.style.transform = 'translateX(-50%)';
+  area.appendChild(bubble);
+
+  bubble.addEventListener('click', (e) => {
+    e.stopPropagation();
+    if (text.includes('喂') || text.includes('盘子')) {
+      openFoodPanel();
+    }
+    bubble.remove();
+  });
+
+  setTimeout(() => {
+    bubble.classList.add('fade-out');
+    setTimeout(() => bubble.remove(), 800);
+  }, duration);
+}
+
+function startIdleLines() {
+  if (idleTimer) clearInterval(idleTimer);
+  if (hungerBubbleTimer) clearInterval(hungerBubbleTimer);
+
+  idleTimer = setInterval(() => {
+    if (game.flags.sleeping) return;
+    let text;
+    if (game.flags.companionActive) {
+      text = COMPANION_LINES[Math.floor(Math.random() * COMPANION_LINES.length)];
+    } else {
+      const mood = getMoodState();
+      const pool = IDLE_LINES[mood] || IDLE_LINES.calm;
+      text = pool[Math.floor(Math.random() * pool.length)];
+    }
+    showSpeechBubble(text);
+  }, game.flags.companionActive ? 30000 + Math.random() * 10000 : 15000 + Math.random() * 5000);
+
+  hungerBubbleTimer = setInterval(() => {
+    if (game.flags.sleeping) return;
+    if (game.stats.hunger > 50) {
+      const text = HUNGER_LINES[Math.floor(Math.random() * HUNGER_LINES.length)];
+      showSpeechBubble(text, null, null, 5000);
+    }
+  }, 5000);
+}
+
+
+/* ===== 心情状态系统 ===== */
+function getMoodState() {
+  const m = game.stats.mood;
+  if (m <= 20) return 'irritable';
+  if (m <= 40) return 'sleepy';
+  if (m <= 60) return 'calm';
+  if (m <= 80) return 'happy';
+  return 'clingy';
+}
+
+function getMoodLabel(state) {
+  const labels = { irritable: '烦躁', sleepy: '困倦', calm: '平静', happy: '开心', clingy: '黏人' };
+  return labels[state] || '平静';
+}
+
+function getMoodColorClass(state) {
+  return state;
+}
+
+/* 心情对互动的基础修正 */
+const MOOD_EFFECTS = {
+  irritable: { kiss: -1, hug: 1, feed: 2, tease: -3, care: 2, gift: 3, stealKiss: -2, tail: -1 },
+  sleepy:    { kiss: 1, hug: 2, feed: 1, tease: -2, care: 2, gift: 3, stealKiss: 1, tail: 1 },
+  calm:      { kiss: 1, hug: 1, feed: 1, tease: -1, care: 2, gift: 2, stealKiss: 1, tail: 1 },
+  happy:     { kiss: 2, hug: 2, feed: 2, tease: 1, care: 2, gift: 3, stealKiss: 2, tail: 2 },
+  clingy:    { kiss: 2, hug: 3, feed: 1, tease: 1, care: 2, gift: 3, stealKiss: 2, tail: 2 }
+};
+
+/* ===== 亲密度分档工具 ===== */
+function getIntimacyTier() {
+  const i = game.stats.intimacy;
+  if (i <= 30) return 0;
+  if (i <= 60) return 1;
+  if (i <= 85) return 2;
+  return 3;
+}
+
+/* ===== 龙晶获取动画 ===== */
+function dropCrystal(amount, reason) {
+  game.currency += amount;
+  updateUI();
+  const herlImg = document.getElementById('herl-img');
+  const rect = herlImg.getBoundingClientRect();
+  const startX = rect.left + rect.width/2;
+  const startY = rect.top + rect.height/2;
+  const endX = startX + (Math.random() - 0.5) * 120;
+  const endY = startY + 60 + Math.random() * 40;
+  const el = document.createElement('div');
+  el.className = 'crystal-drop';
+  el.textContent = '+' + amount + '💎';
+  el.style.left = startX + 'px';
+  el.style.top = startY + 'px';
+  el.style.setProperty('--tx', (endX - startX) + 'px');
+  el.style.setProperty('--ty', (endY - startY) + 'px');
+  document.body.appendChild(el);
+  setTimeout(() => el.remove(), 1200);
+  if (reason) showNotify(reason);
+}
+
+/* ===== 游戏数据 ===== */
+const FOODS = [
+  { id: 'steak', name: '焰炙肉排', icon: '🥩', desc: '带焦痕血丝，外焦里嫩', hunger: -20, mood: 5, intimacy: 1, energy: 3, tags: ['meat'], roastable: true },
+  { id: 'magma-cake', name: '岩浆熔岩蛋糕', icon: '🍰', desc: '烫嘴流心，甜中带烈', hunger: -15, mood: 8, intimacy: 2, energy: -3, tags: ['sweet'] },
+  { id: 'dragon-blood', name: '龙血果酿', icon: '🍷', desc: '微醺，精力大跌', hunger: -5, mood: 10, intimacy: 3, energy: -8, tags: ['drink'] },
+  { id: 'thunder-pepper', name: '雷霆辣椒', icon: '🌶️', desc: '辣到喷火星', hunger: -10, mood: 12, intimacy: 1, energy: -5, tags: ['spicy'] },
+  { id: 'ice-fish', name: '冰晶鱼刺身', icon: '🍣', desc: '冷食，皱眉但提神', hunger: -15, mood: -5, intimacy: 4, energy: 8, tags: ['cold'] },
+  { id: 'old-cheese', name: '陈年龙酪', icon: '🧀', desc: '腻到发困', hunger: -20, mood: 3, intimacy: 5, energy: -10, tags: ['dairy'] },
+  { id: 'dark-mushroom', name: '暗渊蘑菇', icon: '🍄', desc: '味道怪但上头', hunger: -10, mood: -8, intimacy: 6, energy: 5, tags: ['weird'] },
+  { id: 'salad', name: '人类沙拉', icon: '🥗', desc: '极度嫌弃', hunger: -8, mood: -12, intimacy: -5, energy: 3, tags: ['hated', 'cold', 'veg'] },
+  { id: 'egg', name: '白水煮蛋', icon: '🥚', desc: '金瞳写满拒绝', hunger: -5, mood: -10, intimacy: -3, energy: 2, tags: ['hated'] },
+  { id: 'milk', name: '脱脂牛奶', icon: '🥛', desc: '碰都不愿碰', hunger: -5, mood: -15, intimacy: -4, energy: 5, tags: ['hated', 'dairy'] },
+  { id: 'bread', name: '全麦面包', icon: '🍞', desc: '敷衍啃两口', hunger: -10, mood: -8, intimacy: -2, energy: 3, tags: ['hated', 'veg'] },
+  { id: 'mystery', name: '神秘龙食', icon: '❓', desc: '盲盒，可能极好或极差', hunger: 0, mood: 0, intimacy: 0, energy: 0, tags: ['random'] }
+];
+
+function isHatedFood(food) {
+  return food.tags && food.tags.includes('hated');
+}
+
+let lastFedFood = null;
+let foodRepeatCount = 0;
+
+const TEASE_OPTIONS = [
+  { id: 'poke-horn', name: '戳龙角', icon: '👆', desc: '趁他不注意戳一下龙角', 
+    effects: {
+      irritable: { mood: -5, intimacy: -3, text: 'irritable_poke' },
+      sleepy:    { mood: 3, intimacy: 2, text: 'sleepy_poke' },
+      calm:      { mood: -2, intimacy: 1, text: 'calm_poke' },
+      happy:     { mood: -1, intimacy: 3, text: 'happy_poke' },
+      clingy:    { mood: 2, intimacy: 4, text: 'clingy_poke' }
+    }
+  },
+  { id: 'pull-tail', name: '扯尾巴', icon: '🤏', desc: '轻轻扯一下他的尾巴尖',
+    effects: {
+      irritable: { mood: -3, intimacy: -2, text: 'irritable_pull' },
+      sleepy:    { mood: 5, intimacy: 3, text: 'sleepy_pull' },
+      calm:      { mood: -1, intimacy: 2, text: 'calm_pull' },
+      happy:     { mood: 1, intimacy: 3, text: 'happy_pull' },
+      clingy:    { mood: 3, intimacy: 5, text: 'clingy_pull' }
+    }
+  },
+  { id: 'scare', name: '突然吓他', icon: '👻', desc: '从背后突然出声吓他',
+    effects: {
+      irritable: { mood: -8, intimacy: -5, text: 'irritable_scare' },
+      sleepy:    { mood: -3, intimacy: -1, text: 'sleepy_scare' },
+      calm:      { mood: -3, intimacy: 1, text: 'calm_scare' },
+      happy:     { mood: -2, intimacy: 4, text: 'happy_scare' },
+      clingy:    { mood: 2, intimacy: 5, text: 'clingy_scare' }
+    }
+  },
+  { id: 'corn', name: '耳边说笨龙', icon: '👂', desc: '在他耳边轻声说"笨龙"',
+    effects: {
+      irritable: { mood: -10, intimacy: -8, text: 'irritable_corn' },
+      sleepy:    { mood: -5, intimacy: -3, text: 'sleepy_corn' },
+      calm:      { mood: -5, intimacy: -3, text: 'calm_corn' },
+      happy:     { mood: -4, intimacy: -2, text: 'happy_corn' },
+      clingy:    { mood: -3, intimacy: 1, text: 'clingy_corn' }
+    }
+  }
+];
+
+const SHOP_ITEMS = [
+  { id: 'honey', name: '焰酿蜂蜜', icon: '🍯', price: 30, desc: '甜得发烫，喂完尾巴卷更紧', effect: () => { addInventory('honey', 1); } },
+  { id: 'oil', name: '龙鳞护理油', icon: '🧴', price: 25, desc: '抹完鳞片像熔金镜子', effect: () => { addInventory('oil', 1); } },
+  { id: 'lamp', name: '岩浆小夜灯', icon: '🏮', price: 80, desc: '关灯后房间像龙巢一样暖', effect: () => { game.flags.magmaLamp = true; } },
+  { id: 'gold-bag', name: '古老金币袋', icon: '💰', price: 50, desc: '哗啦一声， hoard 本能觉醒', effect: () => { game.currency += 10; addHoardItem('coin', 10); } },
+  { id: 'mint', name: '焰息薄荷糖', icon: '🍬', price: 20, desc: '吃完呼吸都是凉的，赫尔会凑过来闻', effect: () => { addInventory('mint', 1); } },
+  { id: 'comb', name: '尾巴按摩梳', icon: '🪮', price: 35, desc: '梳尾巴时他会发出奇怪的声音', effect: () => { addInventory('comb', 1); } },
+  { id: 'handwarmer', name: '龙巢暖手宝', icon: '♨️', price: 45, desc: '充电后温度像赫尔胸口', effect: () => { addInventory('handwarmer', 1); } },
+  { id: 'ring', name: '银戒指', icon: '💍', price: 200, desc: '蓝绿宝石，左手中指，戴上就跑不掉了', effect: () => { addInventory('ring', 1); } },
+  { id: 'foil', name: '金箔碎片', icon: '✨', price: 15, desc: '撒食物上他会优先吃那盘', effect: () => { addInventory('foil', 1); } },
+  { id: 'blanket', name: '帕帕小被子', icon: '🟨', price: 60, desc: '黄色小被子，裹着睡更香', effect: () => { addInventory('blanket', 1); } }
+];
+
+const GIFT_EFFECTS = {
+  honey: { base: 3, text: '他舔完蜂蜜，尾巴尖卷住手腕不肯松。' },
+  oil: { base: 2, text: '他嗅了嗅护理油，金瞳里浮起一点期待的光。' },
+  mint: { base: 3, text: '他凑过来闻呼吸，尾巴卷住腰说"再近一点"。' },
+  comb: { base: 3, text: '梳尾巴时他僵了一下，然后软在膝上发出低哼。' },
+  handwarmer: { base: 3, text: '他把暖手宝揣进尾巴里，说"没你暖，但还行"。' },
+  ring: { base: 4, text: '他愣了一瞬，金瞳里的光烧得滚烫，尾巴把整个人卷到身前。' },
+  foil: { base: 3, text: '他把金箔贴在龙角上，转头问亮不亮。' },
+  blanket: { base: 4, text: '他把帕帕裹在身上，尾巴卷住被子角，也卷住了旁边的人。' }
+};
+
+const COLLECTIONS = [
+  { id: 'papa', name: '帕帕小被子', icon: '🟨', desc: '你们一起裹过的温度', require: () => game.flags.papaSlept },
+  { id: 'ring', name: '银戒指', icon: '💍', desc: '戴着这个，别的龙就知道你有主了', require: () => game.flags.gaveRing },
+  { id: 'necklace', name: '银十字架', icon: '✝️', desc: '他平时藏在鳞片下', require: () => game.flags.hasNecklace },
+  { id: 'scale', name: '赫尔鳞片', icon: '◆', desc: '黑色，边缘锋利，卷在尾巴里意外地软', require: () => game.flags.hasScale },
+  { id: 'coin', name: '古老金币', icon: '🪙', desc: '龙族本能最爱的闪亮物件', require: () => (game.hoard.coin || 0) > 0 },
+  { id: 'gem', name: '蓝绿宝石', icon: '💎', desc: '他用龙角蹭来蹭去', require: () => (game.hoard.gem || 0) > 0 },
+  { id: 'citrus', name: '柑橘蜜酿空瓶', icon: '🍾', desc: '橙子暗号的残留香气', require: () => game.flags.citrusCount >= 5 },
+  { id: 'hair-tie', name: '你的发带', icon: '🎀', desc: '他偷拿的，卷在尾巴里', require: () => game.flags.hasHairTie },
+  { id: 'orange', name: '橙子', icon: '🍊', desc: '暗号接收确认', require: () => (game.hoard.orange || 0) > 0 },
+  { id: 'sleep-photo', name: '睡颜照片', icon: '📷', desc: '守夜时偷拍，他知道了会炸鳞', require: () => game.flags.sleepPhotos >= 1 },
+  { id: 'crystal', name: '预言水晶球', icon: '🔮', desc: '透过它能看到龙焰的颜色', require: () => (game.hoard.crystal || 0) > 0 },
+  { id: 'yarn', name: '毛线球', icon: '🧶', desc: '被尾巴卷过，已经缠成一团', require: () => (game.hoard.yarn || 0) > 0 },
+  { id: 'loveLetter', name: '情书', icon: '💌', desc: '没署名，但焰香的味道出卖了他', require: () => (game.hoard.loveLetter || 0) > 0 },
+  { id: 'key', name: '古老钥匙', icon: '🗝️', desc: '不知道能打开哪扇门，但赫尔一直带着', require: () => (game.hoard.key || 0) > 0 },
+  { id: 'puzzle', name: '拼图碎片', icon: '🧩', desc: '拼完整后是一幅龙巢地图', require: () => (game.hoard.puzzle || 0) > 0 }
+];
+
+const ACHIEVEMENTS = [
+  { id: 'dragon-words', name: '说出那句龙语', desc: '累计亲亲100次', check: () => game.stats.kiss >= 100, line: 'Vorel thrak nar\'kaar。', reward: 50 },
+  { id: 'ring', name: '左手中指的戒指', desc: '商店购买银戒指并赠送', check: () => game.flags.gaveRing, line: '戴着这个，别的龙就知道你有主了。', reward: 100 },
+  { id: 'orange-code', name: '暗号接收', desc: '累计收集50个橙子', check: () => game.flags.citrusCount >= 50, line: '橙子——我收到了。', reward: 80 },
+  { id: 'papa', name: '帕帕守护者', desc: '卷住黄色小被子后进入睡觉模式', check: () => game.flags.papaSlept, line: '帕帕的温度，和你一样。', reward: 60 },
+  { id: 'first-day', name: '焰香初识', desc: '相伴第1天', check: () => game.days >= 1, line: '焰香初识，余生请多指教。', reward: 20, auto: true },
+  { id: 'sichuan', name: '川菜大师', desc: '累计投喂20次川菜类料理', check: () => game.stats.sichuan >= 20, line: '辣得刚好，像你一样。', reward: 40 },
+  { id: 'equal', name: '平等契约', desc: '连续7天登录且未触发抗拒', check: () => game.flags.equalDays >= 7, line: '我们平等地相爱。', reward: 100 },
+  { id: 'hoarder', name: 'Hoarder 本能', desc: '累计收集100个闪亮物品', check: () => game.stats.shiny >= 100, line: '我的，也是你的。', reward: 150 },
+  { id: 'chef', name: '焰息大厨', desc: '赫尔代烤30次且焦香度完美', check: () => game.stats.perfectRoast >= 30, line: '今天要不要我帮你烤？', reward: 80 },
+
+  { id: 'shine', name: '鳞片光泽 MAX', desc: '连续7天护理龙鳞', check: () => game.flags.careStreak >= 7, line: '鳞片在发光，因为你。', reward: 60 },
+  { id: 'magma', name: '岩浆温泉', desc: '在岩浆灯效果下睡觉10次', check: () => game.stats.magmaSleep >= 10, line: '像泡在温泉里。', reward: 50 },
+  { id: 'orange-thief', name: '橘子大盗', desc: '从赫尔尾巴里抢走50个橙子', check: () => game.stats.orangeStolen >= 50, line: '卷到橘子后先警惕地看你一眼。', reward: 100 },
+  { id: 'tease-master', name: '捉弄大师', desc: '累计捉弄赫尔20次未被记仇', check: () => game.stats.tease >= 20, line: '你越来越会惹我了。', reward: 60 },
+  { id: 'night-watcher', name: '守夜人', desc: '守夜10次', check: () => game.stats.nightWatch >= 10, line: '你守着我的时候，我梦见的都是你。', reward: 70 },
+  { id: 'steal-kiss', name: '偷亲惯犯', desc: '偷亲成功5次', check: () => game.stats.stealKissSuccess >= 5, line: '装睡就是为了等你亲我。', reward: 50 }
+];
+
+/* ===== 亲密度分层 + 心情分层 叙事文案 ===== */
+const NARRATIVES = {
+  idle: {
+    irritable: [
+      '他把尾巴甩到身侧，金瞳半眯着，不太想动。',
+      '龙角低垂，熔金色光泽暗了一度，他懒得抬头。',
+      '尾巴尖烦躁地敲着地面，像在倒数什么。',
+      '焰香从他呼吸间漏出来，比平时更烈。',
+      '他卷住一片空气又甩开，金瞳里写着"别烦我"。',
+      '他背对着你，尾巴却竖成一条直线，像警戒的蛇。',
+      '你走近时他耳朵动了一下，尾巴尖不耐烦地扫过你脚边。',
+      '他把下巴搁在前爪上，金瞳盯着地面某个不存在的点。',
+      '焰香里混着一点焦躁的热气，他呼吸比平常重。',
+      '尾巴卷住自己的前爪，他把自己团成防御姿态。',
+      '你叫他名字，他金瞳闪了一下，尾巴却僵着没动。',
+      '他把龙角转向墙壁，尾巴尖有一下没一下地敲着地板。',
+      '空气中飘着淡淡的焦味，他可能在无意识喷火星。',
+      '他甩了甩尾巴，鳞片摩擦发出沙沙声，像在说"离我远点"。',
+      '你伸手想碰他，他尾巴先一步横在你们中间，像一道栅栏。'
+    ],
+    sleepy: [
+      '他把下巴搁在前爪上，尾巴软软地铺在地上。',
+      '金瞳半睁半闭，龙角歪向一边，随时要倒。',
+      '尾巴尖偶尔抽动一下，梦里可能在卷什么东西。',
+      '他打了个哈欠，焰香里混着困倦的温度。',
+      '龙角上的光泽变得柔和，像要熄灭的烛火。',
+      '他蜷成比平时更小的一团，尾巴盖住了半张脸。',
+      '你说话的声音他都懒得回应，只是尾巴尖轻轻晃了晃。',
+      '眼皮重得抬不起来，金瞳里的光像浸了水的纸。',
+      '他往有光的地方蹭了蹭，又嫌太亮把尾巴盖眼睛上。',
+      '呼吸声变得绵长，尾巴尖偶尔抽一下，像在梦里跑步。',
+      '龙角歪在你手边，温度比平常低，像块温热的石头。',
+      '他半梦半醒间用尾巴卷住你的手腕，又松开，又卷住。',
+      '焰香淡得像退潮，他整个人散发着"让我睡"的气场。',
+      '你摸他头，他哼了一声往你手心拱了拱，又睡过去。',
+      '尾巴铺成扇形，他趴在上面，像趴在自己的小床上。'
+    ],
+    calm: [
+      '他把尾巴尖递给你，金瞳懒洋洋地抬了一下。',
+      '龙角在光下泛着淡熔金色，他眯着眼打盹。',
+      '尾巴有一搭没一搭地敲着地面，像在等谁。',
+      '他卷住了一片空气，愣了一下，假装什么都没发生。',
+      '焰香从他呼吸间漏出来，淡淡的柑橘草木味。',
+      '他用龙角蹭了蹭地面，留下一道浅浅的痕迹。',
+      '尾巴尖卷成问号形状，又迅速弹直，假装只是巧合。',
+      '他侧躺着，金瞳半睁，尾巴在身后铺成扇形。',
+      '你不动，他也不动，空气中只有尾巴尖偶尔敲地的声音。',
+      '他打了个哈欠，龙角上的光泽跟着闪了一下。',
+      '尾巴卷住自己的前爪，他把自己团成一个舒服的圆。',
+      '金瞳里的光平稳地亮着，像一盏调到低档的灯。',
+      '他嗅了嗅空气，尾巴尖朝你的方向偏了偏。',
+      '龙角上的纹路在光下清晰可见，他懒得动，任你看。',
+      '尾巴尖在你脚边扫过，力道轻得像在确认你的存在。'
+    ],
+    happy: [
+      '他歪头看你，尾巴尖轻轻敲了敲你的手腕。',
+      '金瞳里的光浮起来，因为你靠近了。',
+      '他把龙角低下来，示意你可以摸。',
+      '尾巴卷住你的衣角，力道刚好不会扯坏。',
+      '他打了个哈欠，尾巴却不肯从你手边挪开。',
+      '他用尾巴把你往自己方向拨了拨，像拨一块喜欢的石头。',
+      '龙角蹭过你手背，温度比平常高，因为他开心。',
+      '他尾巴尖卷成心形，维持了三秒，假装是抽筋。',
+      '金瞳弯成月牙的形状，尾巴在地面敲出轻快的节拍。',
+      '他凑过来闻你颈侧，尾巴卷住你腰说"今天味道对了"。',
+      '龙角上的熔金色比平时亮一度，像被点燃的蜡烛。',
+      '他卷住你的手指，拉到嘴边亲了一下，又假装什么都没做。',
+      '尾巴在你腿边绕来绕去，像条金色的河流。',
+      '他打了个滚，肚皮朝上，尾巴铺在地上，毫无防备。',
+      '金瞳里只映着你，别的什么都不看，连飞过的小鸟都不抬头。'
+    ],
+    clingy: [
+      '他凑近时带起一点焰香，呼吸贴在你脸侧。',
+      '尾巴尖卷成心形，又迅速弹开，假装只是巧合。',
+      '他用龙角蹭了蹭你的额头，温度比想象中高。',
+      '金瞳里只映得出你一个人，别的什么都不看。',
+      '他数着你来的次数，尾巴在地面画正字。',
+      '他把自己塞进你怀里，尾巴缠住你腰到腿，不肯松。',
+      '龙角抵住你下巴，他抬头看你，金瞳里的光烧得发烫。',
+      '尾巴卷住你的手腕，一圈又一圈，像要烙进皮肤里。',
+      '他呼吸间的焰香浓得化不开，只包围你一个人。',
+      '他用尾巴把你往怀里拉，拉到零距离还不够，要负距离。',
+      '金瞳暗下去又亮起来，像在说"别走，再待一会儿"。',
+      '他尾巴尖在你手心里写名字，一笔一画，很慢。',
+      '龙角擦过你唇角，他故意停了一秒，又蹭过去。',
+      '他把脸埋进你颈窝，尾巴卷住你整个人，像龙护宝。',
+      '焰香包围过来，他低声说"再靠近一点"，尾巴缠紧。'
+    ]
+  },
+  kiss: {
+    irritable: [
+      '他把龙角偏开一寸，金瞳里写着"现在不行"。',
+      '尾巴僵在半空，亲完他才慢慢放松下来。',
+      '他回吻得很轻，像在确认你的温度。',
+      '龙角擦过你脸颊，他低声说"下不为例"。',
+      '尾巴尖在你手背上敲了一下，算是原谅。',
+      '他亲完偏开头，尾巴却卷住你手腕不肯松。',
+      '金瞳里的烦躁暗了一度，他舔了舔嘴角说"……再来一下"。',
+      '他回吻时牙齿轻轻碰了你一下，不重，像警告也像撒娇。',
+      '龙角抵住你额头，他叹了口气，尾巴缠上来。',
+      '亲完他把脸埋进你肩窝，尾巴拍地，意思是"算了，不气了"。',
+      '他吻得很浅，像蜻蜓点水，但尾巴卷得很紧。',
+      '金瞳半眯，他亲完蹭了蹭你鼻尖，算是和解。',
+      '尾巴尖在你后颈扫过，他低声说"……算你赢"。',
+      '他龙角上的温度慢慢回升，亲完还抵着你额头三秒。',
+      '回吻时他哼了一声，尾巴僵着，但唇是软的。'
+    ],
+    sleepy: [
+      '他迷迷糊糊地凑过来，亲完又趴回去。',
+      '金瞳半睁着，亲完还蹭了蹭你的下巴。',
+      '尾巴软软地卷住你的手腕，亲完也不松。',
+      '他在梦里可能以为这是幻觉，亲得很轻。',
+      '龙角歪着，他亲完打了个哈欠。',
+      '他亲完眼睛又闭上了，尾巴却卷住你手指往怀里拉。',
+      '金瞳睁开一条缝，确认是你，又亲了一下才睡。',
+      '他回吻时嘴唇是软的，力道像羽毛，带着困意。',
+      '尾巴尖在你手心里挠了一下，亲完又趴回原地。',
+      '他哼了一声，龙角蹭过你脸颊，意思是"还要，但好困"。',
+      '亲完他把尾巴盖在脸上，从尾巴缝里看你。',
+      '金瞳里的光浮了一下又沉下去，像快熄灭的烛火。',
+      '他亲完往你怀里拱了拱，尾巴缠住你腰继续睡。',
+      '龙角歪在你肩上，他亲完呼吸又变得绵长。',
+      '尾巴卷住你的手指，亲完还舔了舔你指尖，像在说梦话。'
+    ],
+    calm: [
+      '他把龙角低下来蹭向你的方向，金瞳微眯。',
+      '尾巴尖卷成心形，又迅速弹开。',
+      '他凑近时带起一点焰香，呼吸贴在你脸侧。',
+      '龙角擦过你的额头，温度比想象中高。',
+      '他数着亲亲的次数，尾巴在地面画正字。',
+      '他亲完舔了舔嘴角，尾巴尖在你手背上敲了一下。',
+      '金瞳里的光浮起来，亲完还蹭了蹭你鼻尖。',
+      '他低头让你更方便动作，尾巴轻拍地面。',
+      '龙角上的温度比焰息还暖，因为他开心。',
+      '尾巴卷住你的手指，亲完也不松开。',
+      '他故意亲得很慢，像在数你的心跳。',
+      '金瞳微眯，亲完还抵着你额头三秒。',
+      '他尾巴尖在你唇边扫过，然后才亲下来。',
+      '龙角蹭过你脸颊，他低声说"……今天第几个了"。',
+      '他亲完把你卷进尾巴里，说"这个要收利息的"。'
+    ],
+    happy: [
+      '他主动把龙角凑到你唇边，尾巴轻摆。',
+      '金瞳里的光浮起来，亲完还蹭了蹭。',
+      '尾巴尖卷住你的手指，亲完也不松开。',
+      '他低头让你更方便动作，尾巴轻拍地面。',
+      '龙角上的温度比焰息还暖，因为他开心。',
+      '他亲完舔了舔你嘴角，尾巴在你腰上缠了一圈。',
+      '金瞳弯成月牙，他说"再来一个，这个不算"。',
+      '他把你拉进尾巴圈里亲，不肯放你走。',
+      '龙角擦过你脸颊，他故意多停了一秒。',
+      '尾巴尖在你手心里画圈，写着"还要"。',
+      '他亲完抵着你额头喘气，焰香浓得化不开。',
+      '金瞳烧得滚烫，他说"你亲的，我全都要收着"。',
+      '他用尾巴把你圈住，亲完还卷着不放。',
+      '龙角蹭过你的唇，他低声说"不够"。',
+      '他故意让焰香浓起来，让你只能看见他。'
+    ],
+    clingy: [
+      '他凑过来时尾巴已经提前卷住你的腰。',
+      '金瞳微眯，亲完还舔了舔嘴角。',
+      '龙角擦过你的脸颊，他故意多停了一秒。',
+      '尾巴尖在你手心里画圈，写着"还要"。',
+      '他低头时焰香包围了你，像被吻进龙巢。',
+      '他把你拉进尾巴圈里亲，不肯放你走。',
+      '金瞳烧得滚烫，亲完还抵着你额头喘气。',
+      '龙角蹭过你的唇，他低声说"不够"。',
+      '尾巴缠紧你的手腕，亲完还卷着不放。',
+      '他故意让焰香浓起来，让你只能看见他。',
+      '他亲完把你整个卷进尾巴里，说"今天不准走了"。',
+      '金瞳里的光暗下去，因为抱住了他的全世界。',
+      '他用龙角抵住你下巴，亲完还蹭了蹭。',
+      '尾巴在你背上画圈，写着"我的，我的，我的"。',
+      '他低声说"再亲一下，就一下"，尾巴却缠得更紧。'
+    ]
+  },
+  hug: {
+    irritable: [
+      '他僵了一瞬，尾巴慢慢绕上来，力道很轻。',
+      '龙角抵在你肩上，他叹了口气，算是默许。',
+      '尾巴卷住你的手腕，维持了三秒就松开。',
+      '他身体微伏，焰香里带着一点不情愿的暖。',
+      '尾巴尖勾住你的衣角，不愿松开却又不敢太紧。',
+      '他回抱得很敷衍，尾巴拍了两下地，但也没推开你。',
+      '金瞳里的烦躁淡了一度，他把下巴搁在你头顶。',
+      '尾巴卷成松松的圈，像在说"抱就抱吧，快点"。',
+      '他龙角蹭过你颈侧，温度比平常低，还在闹别扭。',
+      '抱完他立刻转身，尾巴却卷住你手指三秒才松开。',
+      '他身体僵硬得像块石头，尾巴尖却悄悄缠上你脚踝。',
+      '焰香里混着低哼，他说"……下不为例，多抱十秒"。',
+      '尾巴在你背上拍了两下，像哄小孩，又像被哄。',
+      '他龙角抵住你肩窝，呼吸重了一下，然后软下来。',
+      '抱完他偏开头，尾巴却把你往怀里又拉了拉。'
+    ],
+    sleepy: [
+      '他把你当成抱枕，尾巴无意识地缠紧。',
+      '龙角搁在你肩上，呼吸很快变得绵长。',
+      '尾巴卷住你的腰，力道刚好让你感到被抱住。',
+      '他把头靠在你额角，尾巴尖卷住你的手指。',
+      '金瞳闭上，尾巴尖却还在你手边轻拍。',
+      '他蜷了蜷身体，让你刚好嵌进他怀里。',
+      '尾巴缠住你的手腕，维持了很久。',
+      '他抱完往你颈窝蹭了蹭，像只大号猫。',
+      '龙角歪在你肩上，他抱完又打了个哈欠。',
+      '尾巴在你背上画圈，写着"别走，再抱一会儿"。',
+      '他抱得很紧，但力道是软的，像怕弄醒自己。',
+      '金瞳半睁，他抱完说"……再抱五分钟，我数着"。',
+      '尾巴卷住你腰到腿，他把自己缠进你怀里。',
+      '他抱完尾巴还缠着你，像怕你趁他睡着跑了。',
+      '龙角蹭过你额头，他抱完呼吸又变得绵长。'
+    ],
+    calm: [
+      '尾巴从身后绕出，卷住你的手腕，维持了三秒。',
+      '他身体微伏，尾巴缠得更紧了些。',
+      '龙角抵在你肩窝，焰香包围过来。',
+      '尾巴尖勾住你的衣角，不愿松开。',
+      '他把你圈在尾巴里，像圈住一块暖玉。',
+      '他抱完用龙角蹭了蹭你额头，温度刚好。',
+      '尾巴在你背上轻拍，像在说"我在呢"。',
+      '金瞳半眯，他抱完尾巴还卷着你手腕。',
+      '他抱的力道不轻不重，像抱着什么珍贵的东西。',
+      '尾巴尖在你手心里挠了一下，抱完也不松开。',
+      '龙角擦过你脸颊，他抱完说"……再抱一会儿"。',
+      '他把自己蜷成刚好嵌进你怀里的形状。',
+      '尾巴卷成圈，把你圈在中间，像座小小的金山。',
+      '金瞳里的光平稳地亮着，抱完还抵着你额头。',
+      '他抱完尾巴慢慢松开，又卷回来，反复三次。'
+    ],
+    happy: [
+      '尾巴卷住你的腰，力道刚好让你感到被抱住。',
+      '他把龙角搁在你肩上，尾巴一圈圈收紧。',
+      '金瞳闭上，尾巴尖却还在你手边轻拍。',
+      '他蜷了蜷身体，让你刚好嵌进他怀里。',
+      '尾巴缠住你的手腕，维持了很久。',
+      '他抱完亲了亲你额头，尾巴卷得更紧。',
+      '金瞳弯成月牙，他说"抱紧点，我要收了利息"。',
+      '他用尾巴把你整个圈住，像龙族在护宝。',
+      '龙角蹭过你颈侧，焰香浓得化不开。',
+      '尾巴尖在你背上画圈，写着"我的"。',
+      '他抱完把你举起来转了一圈，尾巴缠着你腰不放。',
+      '金瞳里的光烧得比焰息还烫，只为你。',
+      '他故意把尾巴缠紧，让你只能待在他怀里。',
+      '龙角抵住你额头，他说"抱完要亲一下，规矩"。',
+      '尾巴一圈圈收紧，他要把你烙进鳞片里。'
+    ],
+    clingy: [
+      '尾巴从身后绕出，卷住你的腰到腿，不肯松。',
+      '他把头靠在你额角，尾巴尖卷住你的手指。',
+      '龙角蹭了蹭你的颈侧，焰香浓得化不开。',
+      '他故意把尾巴缠紧，让你只能待在他怀里。',
+      '尾巴尖在你背上画圈，写着"我的"。',
+      '他把你整个卷进尾巴里，像龙族在护宝。',
+      '龙角抵住你的唇，尾巴缠得你喘不过气。',
+      '焰香包围过来，他低声说"别走"。',
+      '尾巴一圈圈收紧，他要把你烙进鳞片里。',
+      '金瞳里的光暗下去，因为抱住了他的全世界。',
+      '他抱完把你按进怀里，说"今天不准走了"。',
+      '尾巴缠住你腰到腿到手腕，像要织成茧。',
+      '龙角抵住你额头，他说"抱完还要亲，亲完还要抱"。',
+      '他抱得你骨头轻响，尾巴却还在收紧。',
+      '焰香只包围你一个人，他说"你是我的矿脉"。'
+    ]
+  },
+  feed: {
+    irritable: [
+      '他嗅了嗅，尾巴僵着，但还是低头吃了。',
+      '金瞳盯着食物，也盯着你的手，确认没毒。',
+      '他卷住盘子边缘，往自己方向拉得很慢。',
+      '吃完后他用龙角蹭了蹭你的手背，力道很轻。',
+      '尾巴尖卷着空盘子，试图暗示"还要，但我不说"。',
+      '他吃得很慢，像在拖延时间，尾巴不耐烦地拍地。',
+      '金瞳里的烦躁随着咀嚼淡了一点，他说"……还行"。',
+      '他卷住盘子往怀里拉，护食姿态明显。',
+      '尾巴在你手背上扫过，吃完后力道轻了很多。',
+      '他舔了舔嘴角，龙角低垂，意思是"再来一盘"。',
+      '吃完他把空盘子推给你，尾巴尖敲了敲盘子边缘。',
+      '金瞳半眯，他吃到最后一口时突然停住，推给你。',
+      '尾巴卷住你的手腕，吃完后不肯松，像怕你把盘子收走。',
+      '他打了个哈欠，焰香里混着食物的味道，尾巴软了一点。',
+      '龙角蹭过你手心，他低声说"……今天算你过关"。'
+    ],
+    sleepy: [
+      '他低头嗅闻，眼睛半闭着，吃得很慢。',
+      '金瞳盯着食物，尾巴软软地敲出慵懒的节拍。',
+      '他卷住盘子，往自己方向拉，差点打翻。',
+      '吃完后龙角蹭了蹭你，尾巴尖递来空盘，又垂下去。',
+      '他故意吃得慢，因为吃完就要清醒了。',
+      '他吃两口停一下，尾巴卷住你手腕像在说"喂我"。',
+      '金瞳半睁，他吃到一半打了个哈欠，食物差点掉地上。',
+      '尾巴软软地卷住盘子边缘，他头越来越低。',
+      '他吃完舔了舔嘴角，尾巴在你腿上拍了两下，意思是"困了"。',
+      '龙角歪向一边，他吃到一半眼睛又闭上了。',
+      '他卷住食物往怀里拖，拖一半睡着了，尾巴还卷着。',
+      '金瞳里的光暗下去，他说"……吃完就睡，你别走"。',
+      '尾巴尖在你手心里卷了卷，吃完后往你怀里倒。',
+      '他吃得很香，但眼皮在打架，尾巴尖偶尔抽一下。',
+      '龙角蹭过你手背，他吃完说"……再喂一口，最后一口"。'
+    ],
+    calm: [
+      '他低头嗅闻，尾巴轻摆，敲出期待的节拍。',
+      '金瞳盯着食物，尾巴把地面敲出一小片凹痕。',
+      '他卷住盘子边缘，往自己方向拉了拉。',
+      '吃完后他用龙角蹭了蹭你的手背，表示满意。',
+      '尾巴尖卷着空盘子，试图暗示"还要"。',
+      '他吃得很斯文，尾巴却出卖了他，敲得地面咚咚响。',
+      '金瞳里的光浮起来，他卷住盘子往怀里护了护。',
+      '他吃到一半抬头看你，尾巴尖在你手背上敲了一下。',
+      '龙角低垂，他吃完舔了舔嘴角，尾巴轻摆。',
+      '尾巴卷住你的手腕，吃完后还卷着，像在说"继续"。',
+      '他故意吃得很慢，尾巴在地面敲出你的心跳节拍。',
+      '金瞳微眯，他吃完把最好的那块推回给你。',
+      '他用尾巴卷住空盘子，高高举起，示意"再来"。',
+      '龙角蹭过你手心，他说"……今天这个，满分"。',
+      '尾巴尖在你腿边扫过，吃完后还绕着你转了一圈。'
+    ],
+    happy: [
+      '他嗅闻时尾巴已经卷住了你的手腕。',
+      '金瞳盯着食物，也时不时抬起来看你。',
+      '他卷住盘子，往自己方向拉，也往你方向推。',
+      '吃完后龙角蹭了蹭你，尾巴尖递来空盘。',
+      '他故意吃得慢，尾巴在地面敲出你的节拍。',
+      '他吃一口看你一眼，尾巴卷成心形又弹开。',
+      '金瞳弯成月牙，他说"这个好吃，你尝一口"。',
+      '他用尾巴把食物推到你嘴边，非要你一起吃。',
+      '龙角蹭过你手背，他吃完说"……明天还要这个"。',
+      '尾巴在你腰上缠了一圈，吃完后还卷着不放。',
+      '他吃到一半突然停住，把最好的那块叼给你。',
+      '金瞳里的光烧得滚烫，他说"喂我的人，最好看"。',
+      '尾巴尖在你手心里画圈，写着"好吃，还要"。',
+      '他吃完舔了舔你指尖，尾巴卷住你手腕不肯松。',
+      '龙角低下来让你摸，他说"……奖励你，摸三下"。'
+    ],
+    clingy: [
+      '他低头嗅闻时尾巴已经缠住你的腰。',
+      '金瞳里映着食物，也映着你拿食物的手。',
+      '他卷住盘子边缘，爪子却搭在你手背上。',
+      '吃完后他舔了舔嘴角，尾巴尖卷住你讨食。',
+      '他故意咬你递食物的手指，力道刚好不疼。',
+      '他不吃，先卷住你的手腕把你拉过来。',
+      '金瞳盯着食物，更盯着喂他的人。',
+      '他卷住盘子，却把最好的那块推回给你。',
+      '吃完后他舔了舔你的指尖，尾巴缠紧不放。',
+      '他故意咬你的手指，然后抬眼看你反应。',
+      '尾巴缠住你腰到腿，他说"你喂的，才好吃"。',
+      '金瞳只映着你，他说"再吃一口，你喂的"。',
+      '他用龙角蹭你手心，吃完后把你卷进怀里。',
+      '尾巴尖在你唇边扫过，他说"……你嘴边有渣，我舔掉"。',
+      '他卷住空盘子和你手腕，说"盘子和你，我都要"。'
+    ]
+  },
+  feedDislike: {
+    irritable: [
+      '他用尾巴把盘子猛地推向你，发出一声低哼。',
+      '金瞳写满了拒绝，尾巴扫得地面沙沙响。',
+      '他转头，尾巴僵直，连敷衍都懒得给。',
+      '尾巴尖把食物拨到角落，力道大得像在发泄。',
+      '他打了个哈欠，尾巴卷住自己鼻子，表示没兴趣且烦躁。',
+      '他瞪着盘子，尾巴拍地，像在说"拿开，现在"。',
+      '金瞳缩成竖线，他尾巴卷住你手腕，力道大得发疼。',
+      '他把头转向墙壁，尾巴竖成直线，拒绝沟通。',
+      '焰香里混着焦躁的热气，他呼吸变重了。',
+      '尾巴把食物扫到地上，他看都不看一眼。',
+      '他低哼一声，龙角上的光泽变成暗红色。',
+      '金瞳里烧着不耐烦的光，他说"……你故意的？"',
+      '尾巴卷住你手腕往门口拖，意思是"带着这个出去"。',
+      '他甩了甩头，尾巴拍地三下，像在说"不，不，不"。',
+      '龙角低垂，他转身背对你，尾巴护住全身。'
+    ],
+    sleepy: [
+      '他用尾巴把盘子推向你，力道比上次轻，因为他没力气。',
+      '金瞳写满拒绝，但尾巴尖还在你手边晃，半睡半醒。',
+      '他转头，尾巴却卷住你的衣角，撒娇式拒绝。',
+      '尾巴尖把食物拨走，又拨回来一点，像在梦游。',
+      '他打了个哈欠，尾巴却偷偷敲了敲地面，表示"困，不吃"。',
+      '他眼睛半闭着推开盘子，尾巴软软地卷住你手腕。',
+      '金瞳半睁，他说"……不吃，但要你抱"。',
+      '尾巴把食物拨到一边，他往你怀里蹭了蹭。',
+      '他卷住你手指拉到嘴边，亲了一下，不吃。',
+      '龙角歪向一边，他推开食物后立刻趴回去睡。',
+      '尾巴尖在你手背上敲了一下，意思是"困，别吵"。',
+      '他半梦半醒间用尾巴卷住你，把食物晾在一边。',
+      '金瞳暗着，他说"……明天再吃，现在抱我"。',
+      '尾巴卷成圈把你圈住，食物被隔在外面。',
+      '他推开盘子后尾巴缠住你腰，秒睡。'
+    ],
+    calm: [
+      '他用尾巴把盘子推向你，意思是"你吃，我不要"。',
+      '金瞳写满了拒绝，尾巴扫了扫地面表示不满。',
+      '他转头看向窗外，尾巴僵直不动。',
+      '尾巴尖把食物拨到角落，假装那里有个洞。',
+      '他打了个哈欠，尾巴卷住自己鼻子，表示没兴趣。',
+      '他嗅了嗅，尾巴尖在你脚边扫过，推开盘子。',
+      '金瞳半眯，他说"……今天不想吃这个"。',
+      '尾巴卷住你的手腕，把食物推得远远的。',
+      '他龙角低垂，尾巴拍地，意思是"换一盘"。',
+      '他转头不理你，尾巴却卷住你的衣角不放。',
+      '焰香淡了一度，他尾巴护住自己，表示防御。',
+      '金瞳里的光平稳，他说"……放那儿吧，等会儿"。',
+      '尾巴尖把食物拨成一排，像在分类，然后推开。',
+      '他卷住空盘子举起来，意思是"要这个，不要那个"。',
+      '龙角蹭过你手背，他说"……你吃，我看着"。'
+    ],
+    happy: [
+      '他用尾巴把盘子推向你，然后蹭了蹭你手背。',
+      '金瞳写满拒绝，但龙角低下来让你摸。',
+      '他转头，尾巴却卷住你的手腕撒娇。',
+      '尾巴尖把食物拨走，又卷回来一颗给你。',
+      '他打了个哈欠，尾巴却在你腿上轻拍。',
+      '他推开盘子后尾巴卷住你腰，说"不吃这个，吃你"。',
+      '金瞳弯成月牙，他说"……你喂的我就吃，但这个不算"。',
+      '尾巴把食物推走，把你拉过来，龙角蹭你额头。',
+      '他舔了舔你指尖，尾巴卷住你手腕，不吃但亲。',
+      '龙角低垂，他说"……换一盘，这盘赏你了"。',
+      '尾巴尖在你手心里挠了一下，意思是"别的可以，这个不行"。',
+      '他推开食物后把你卷进怀里，说"抱比吃重要"。',
+      '金瞳里的光浮起来，他说"……你吃，我抱你"。',
+      '尾巴卷成圈把你和食物隔开，他选了你。',
+      '他龙角蹭过你唇角，说"……这个不吃，亲可以"。'
+    ],
+    clingy: [
+      '他用尾巴把盘子推向你，然后把你卷进怀里。',
+      '金瞳写满拒绝，但亲了亲你的指尖。',
+      '他转头，尾巴却缠紧你的腰不肯放。',
+      '尾巴尖把食物拨走，又讨了一个亲亲。',
+      '他打了个哈欠，尾巴却在你唇边扫过。',
+      '他推开盘子后把你按进怀里，说"不吃，抱你"。',
+      '金瞳只映着你，他说"……你比食物好吃"。',
+      '尾巴缠住你腰到腿，食物被踢到角落。',
+      '他舔了舔你指尖，尾巴卷住你手腕，说"喂我可以，这个不行"。',
+      '龙角抵住你额头，他说"……亲我，我就吃一口"。',
+      '尾巴尖在你唇边扫过，意思是"用这个换"。',
+      '他卷住你整个人，盘子被尾巴扫到地上。',
+      '金瞳烧得滚烫，他说"……抱我，比喂我重要"。',
+      '尾巴缠成茧把你包住，食物在外面，你在里面。',
+      '他低声说"……不吃这个，吃你嘴角的"。'
+    ]
+  },
+  care: {
+    irritable: [
+      '蓝绿色光尘覆盖上来，他抖了一下，尾巴不耐烦地拍地。',
+      '顺着擦时他发出低哼，尾巴僵着不肯展开。',
+      '逆着擦时尾巴猛地一弹，他痒得缩脖子还瞪你。',
+      '洗完他甩身，水珠溅到你脸上，他愣了一下，假装不是故意的。',
+      '护理油渗进去，他低头蹭了蹭你的手，力道很轻。',
+      '他鳞片竖了一下，尾巴卷住你手腕，力道大得像在说"轻点"。',
+      '金瞳里的烦躁随着擦拭淡了一度，尾巴尖慢慢展开。',
+      '他逆着被擦时低吼了一声，尾巴拍地，但没躲开。',
+      '护理油渗进缝隙，他抖了一下，尾巴卷住你手指三秒。',
+      '他甩身时故意朝你方向，水珠溅你一脸，然后他偏开头。',
+      '尾巴僵成直线，顺着擦时他哼了一声，算是妥协。',
+      '金瞳半眯，他说"……右边，重点擦右边"。',
+      '他逆着被擦时缩脖子，尾巴卷住你腰不让你停。',
+      '护理完他鳞片反光度提升，尾巴拍地，意思是"还行"。',
+      '他低头让你擦肚子，尾巴护住脸，像只闹脾气的猫。'
+    ],
+    sleepy: [
+      '蓝绿色光尘上来时，他已经躺平，眼睛半闭。',
+      '顺着擦时他眯眼，尾巴软软地卷住你的手腕。',
+      '逆着擦时他抖了一下，却舍不得躲开，因为太困。',
+      '洗完他甩身，水珠溅到你脸上，他愣了一下，又趴回去。',
+      '护理油渗进去，他打了个哈欠，金瞳暗下去。',
+      '他躺成肚皮朝上，尾巴铺在地上，任你怎么擦。',
+      '金瞳睁开一条缝，他说"……再擦一会儿，舒服"。',
+      '尾巴软软地缠住你手腕，他快睡着了还在哼。',
+      '逆着擦时他缩脖子，尾巴卷住你手指往怀里拉。',
+      '护理油渗进去，他尾巴尖在你手背上敲了一下，像在说谢谢。',
+      '他甩身时没力气，水珠只溅到半空就落下来。',
+      '金瞳半睁，他说"……擦完抱我，我困了"。',
+      '尾巴卷成松松的圈，他躺在你腿上，鳞片展开。',
+      '他逆着被擦时哼得像在撒娇，尾巴缠住你腰。',
+      '护理完他鳞片发亮，他立刻趴回去，尾巴卷住你脚踝。'
+    ],
+    calm: [
+      '蓝绿色光尘覆盖上来，他微微抖了一下。',
+      '顺着鳞片方向擦拭时，他发出低低的哼声。',
+      '逆着擦时尾巴猛地一弹，他痒得缩了缩脖子。',
+      '洗完他甩身，鳞片水珠在光下像碎金。',
+      '护理油渗进鳞片缝隙，反光度明显提升。',
+      '他主动把鳞片展开，尾巴轻摆，像在说"继续"。',
+      '金瞳半眯，他尾巴尖在你手背上敲出轻快的节拍。',
+      '逆着擦时他抖了一下，尾巴卷住你手腕不让你停。',
+      '护理油渗进去，他低头蹭了蹭你的手。',
+      '他甩身时水珠溅到墙上，他愣了一下，假装没看见。',
+      '尾巴卷住你的手腕，顺着擦时他哼得很舒服。',
+      '金瞳里的光浮起来，他说"……左边也擦一下"。',
+      '他逆着被擦时缩脖子，尾巴拍地，像在说"痒"。',
+      '护理完鳞片像镜子，他转头看自己的倒影。',
+      '尾巴尖在你腿边扫过，意思是"今天服务不错"。'
+    ],
+    happy: [
+      '蓝绿色光尘上来时，他已经主动把鳞片展开。',
+      '顺着擦时他眯眼，尾巴尖卷住你的手腕。',
+      '逆着擦时他抖了一下，却舍不得躲开。',
+      '洗完他甩身，水珠溅到你脸上，他愣了一下。',
+      '护理油渗进去，他低头蹭了蹭你的手。',
+      '他尾巴在你擦的时候卷成心形，维持了很久。',
+      '金瞳弯成月牙，他说"……再擦一下，就一下"。',
+      '逆着擦时他缩脖子，尾巴却把你手拉回来。',
+      '护理油渗进去，他舔了舔你沾油的手指。',
+      '他甩身时故意朝你，水珠溅你一脸，然后偷笑。',
+      '尾巴缠住你腰，他说"……擦完要奖励我"。',
+      '金瞳里的光烧起来，他尾巴在你背上画圈。',
+      '他逆着被擦时哼得很大声，尾巴卷住你手腕。',
+      '护理完鳞片亮得像熔金，他凑过来让你看。',
+      '尾巴尖在你唇边扫过，他说"……奖励我一个亲亲"。'
+    ],
+    clingy: [
+      '蓝绿色光尘上来时，他把你卷进尾巴里一起擦。',
+      '顺着擦时他哼得很大声，尾巴缠紧你的腰。',
+      '逆着擦时他痒得发抖，却咬你手指不让停。',
+      '洗完他甩身，然后凑过来把水珠抹你脸上。',
+      '护理油渗进去，他舔了舔你沾油的手指。',
+      '他尾巴缠住你腰到腿，说"只准你给我擦"。',
+      '金瞳烧得滚烫，他说"……擦完要抱，抱完要亲"。',
+      '逆着擦时他咬你手指又讨好地舔掉，尾巴缠紧。',
+      '护理油渗进去，他故意让你多擦一会儿。',
+      '他甩身时把你按在墙上，水珠抹你一脸，然后亲下来。',
+      '尾巴缠成茧，他说"……擦一辈子，不准停"。',
+      '金瞳只映着你，他尾巴在你手心里写"还要"。',
+      '他逆着被擦时哼得像在唱歌，尾巴卷住你脖子。',
+      '护理完鳞片发光，他抵着你额头让龙角蹭你脸。',
+      '尾巴尖在你唇边扫过，他说"……奖励我，现在"。'
+    ]
+  },
+  sleep: {
+    irritable: [
+      '他蜷成一圈，尾巴盖鼻，金瞳暗成微光，呼吸很重。',
+      '焰香变得极淡，尾巴尖偶尔抽动，像在抗议什么。',
+      '他蜷睡的轮廓像一座小小的金山，但棱角分明。',
+      '龙角垂在地面，熔金色光泽渐渐隐去，带着一点不甘。',
+      '尾巴尖偶尔抽动，可能在梦里还在烦躁。',
+      '他皱着眉睡觉，尾巴拍了两下地，像在不耐烦地等人。',
+      '金瞳完全闭上，但耳朵还竖着，尾巴僵成直线。',
+      '他蜷得比平时紧，像要把自己藏起来，尾巴护住全身。',
+      '焰香里混着一点焦味，他可能在梦里喷了火星。',
+      '尾巴卷住自己的前爪，他把自己团成防御姿态入睡。',
+      '他翻身时尾巴扫过你，力道不轻不重，像在说"别碰"。',
+      '龙角上的纹路在暗光下若隐若现，他睡得不安稳。',
+      '他呼吸时重时轻，尾巴尖偶尔敲地，像在数什么。',
+      '金瞳在眼皮底下动了动，他在做梦，尾巴卷紧又松开。',
+      '他蜷睡的轮廓像座金山，但缺角处对着墙壁，背向你。'
+    ],
+    sleepy: [
+      '他蜷成一圈，尾巴却留了一个缺口给你，虽然他自己也快睡着了。',
+      '呼吸起伏间，焰香淡得刚好能闻见。',
+      '尾巴尖偶尔抽动，梦里还在卷你的手指。',
+      '龙角垂在地面，却还朝着你这边，半睁着眼。',
+      '他蜷睡的轮廓像一座金山，缺角是留给你的。',
+      '他翻了个身，尾巴软软地铺在地上，像条金色的河。',
+      '金瞳完全闭上，尾巴尖却还在你手边晃，半梦半醒。',
+      '他打了个哈欠，尾巴卷住自己鼻子，像只大号猫。',
+      '焰香淡得像退潮，他呼吸绵长，尾巴偶尔抽一下。',
+      '龙角歪向一边，他睡得毫无防备，尾巴铺成扇形。',
+      '他往你这边蹭了蹭，尾巴卷住你手腕，又松开，又卷住。',
+      '金瞳在眼皮底下动了动，他在笑，尾巴尖轻拍地面。',
+      '他蜷得比平时松，像知道你会守着他。',
+      '尾巴卷成松松的圈，缺口朝着你，像一扇门。',
+      '他呼吸声变得均匀，尾巴尖最后动了一下，彻底睡着了。'
+    ],
+    calm: [
+      '他蜷成一圈，尾巴盖鼻，金瞳暗成微光。',
+      '呼吸起伏间，焰香变得极淡。',
+      '尾巴尖偶尔抽动，可能在梦里卷住了什么。',
+      '龙角垂在地面，熔金色光泽渐渐隐去。',
+      '他蜷睡的轮廓像一座小小的金山。',
+      '他翻了个身，尾巴铺在地上，像条安静的河流。',
+      '金瞳完全闭上，尾巴尖偶尔敲一下地面。',
+      '他打了个哈欠，尾巴卷住自己前爪，像只满足的猫。',
+      '焰香淡得像要消散，他呼吸平稳，尾巴不动。',
+      '龙角上的光泽暗下去，像熄灭的烛火。',
+      '他蜷得刚刚好，尾巴盖在身上，像盖了条金色的被子。',
+      '金瞳在眼皮底下不动了，他睡得很沉。',
+      '尾巴尖在你脚边扫过，最后一下，然后静止。',
+      '他呼吸声绵长，尾巴铺成扇形，占了一小块地面。',
+      '龙角歪向一边，他睡得毫无防备，像信任这个世界。'
+    ],
+    happy: [
+      '他蜷成一圈，尾巴卷住你的手腕才肯睡。',
+      '呼吸起伏间，焰香淡得刚好能闻见，混着你的味道。',
+      '尾巴尖偶尔抽动，梦里在叫你的名字，声音很轻。',
+      '龙角垂在地面，熔金色却还在微微亮。',
+      '他蜷睡的轮廓像一座金山，你在他心里。',
+      '他翻了个身，尾巴缠住你腰，像怕你跑了。',
+      '金瞳完全闭上，尾巴尖却在你手边轻拍，像在说晚安。',
+      '他打了个哈欠，尾巴卷住你手指，不肯松。',
+      '焰香里混着你的味道，他呼吸平稳，尾巴卷紧。',
+      '龙角朝着你这边，熔金色微光像舍不得熄灭的灯。',
+      '他往你怀里蹭了蹭，尾巴缠住你腰到腿。',
+      '金瞳在眼皮底下动了动，他在笑，尾巴卷成心形。',
+      '他蜷得比平时松，因为知道你在，尾巴护住你。',
+      '尾巴尖在你唇边扫过，最后一下，然后他睡着了。',
+      '他呼吸声变得绵长，尾巴卷住你整个人，像龙护宝。'
+    ],
+    clingy: [
+      '他蜷成一圈，尾巴把你整个圈进怀里睡。',
+      '呼吸起伏间，焰香浓得只包围你一个人。',
+      '尾巴尖偶尔抽动，梦里在亲你。',
+      '龙角垂在你肩窝，熔金色只为你亮。',
+      '他蜷睡的轮廓像一座金山，你是他的矿脉。',
+      '他翻个身都要带着你，尾巴缠住你腰不让你动。',
+      '金瞳完全闭上，尾巴却缠得你喘不过气。',
+      '他打了个哈欠，尾巴卷住你脖子，像条金色的围巾。',
+      '焰香只包围你，他说梦话"……别走"。',
+      '龙角抵住你额头，熔金色亮着，像在说"我在"。',
+      '他往你怀里钻，尾巴缠住你腰到腿到手腕。',
+      '金瞳在眼皮底下动了动，他在亲你，嘴唇动了动。',
+      '他蜷得紧，因为怕一松手你就没了，尾巴缠成茧。',
+      '尾巴尖在你心口画圈，写着"我的，我的"。',
+      '他呼吸声绵长，尾巴卷住你整个人，说梦话"……抱紧"。'
+    ]
+  },
+  wake: {
+    irritable: [
+      '金瞳缓缓亮起，尾巴尖先动了一下，他看了你一眼，没什么表情。',
+      '他伸了个懒腰，龙角擦过地面发出轻响，尾巴还盖着鼻子。',
+      '尾巴卷住你的手指，确认你还在，然后松开。',
+      '焰香重新浓起来，他抬头蹭了蹭你，力道敷衍。',
+      '龙角上的光泽随着苏醒慢慢恢复，他打了个哈欠。',
+      '他睁眼第一件事是皱眉，尾巴拍地，像在说"怎么这么早"。',
+      '金瞳里的烦躁还在，他卷住你手腕三秒，然后推开。',
+      '他伸懒腰时尾巴僵直，像还没从梦里出来。',
+      '焰香里混着起床气，他呼吸重了一下，然后叹气。',
+      '龙角低垂，他睁眼后第一句话是"……再睡五分钟"。',
+      '尾巴卷住你的手指，确认温度后慢慢松开。',
+      '他蹭了蹭你手心，力道很轻，像在说"早安，但别吵"。',
+      '金瞳半眯，他伸完懒腰尾巴还护着脸。',
+      '他呼吸变重，尾巴拍地，意思是"醒了，但不高兴"。',
+      '龙角上的光泽恢复得很慢，像他本人一样慢热。'
+    ],
+    sleepy: [
+      '金瞳亮起时，他第一句话是"再睡五分钟"。',
+      '他伸懒腰时尾巴卷住你的手腕不放，眼睛还闭着。',
+      '尾巴卷住你的手指，亲了亲指尖，又趴回去。',
+      '焰香重新浓起来，他凑过来蹭你脸，半梦半醒。',
+      '龙角光泽恢复，他低头让你摸，眼睛还眯着。',
+      '他睁眼后打了个哈欠，尾巴软软地缠住你腰。',
+      '金瞳半睁，他说"……醒了，但没完全醒"。',
+      '他伸懒腰时尾巴在你腿边扫过，像在说"抱我起来"。',
+      '焰香淡而绵长，他睁眼后第一件事是找你的手指。',
+      '龙角歪向一边，他醒后三秒才聚焦，尾巴还卷着你。',
+      '尾巴卷住你手腕，他说"……再抱五分钟，求你"。',
+      '他蹭了蹭你颈窝，尾巴拍地，像只赖床的猫。',
+      '金瞳里的光浮起来，他亲了亲你下巴又闭上眼。',
+      '他呼吸变重，尾巴缠紧，意思是"不准走，陪我赖床"。',
+      '龙角上的光泽柔和，他醒得像在演慢动作。'
+    ],
+    calm: [
+      '金瞳缓缓亮起，尾巴尖先动了一下。',
+      '他伸了个懒腰，龙角擦过地面发出轻响。',
+      '尾巴卷住你的手指，确认你还在。',
+      '焰香重新浓起来，他抬头蹭了蹭你。',
+      '龙角上的光泽随着苏醒慢慢恢复。',
+      '他睁眼后尾巴轻摆，像在说"早安"。',
+      '金瞳里的光浮起来，他卷住你手腕三秒。',
+      '他伸懒腰时尾巴在你手边扫过，力道刚好。',
+      '焰香重新浓起来，他凑过来蹭你脸。',
+      '龙角光泽恢复，他低头让你摸。',
+      '尾巴卷住你的手指，他说"……醒了，在呢"。',
+      '他睁眼后打了个哈欠，尾巴尖在你手背上敲了一下。',
+      '金瞳半眯，他伸完懒腰尾巴还卷着你脚踝。',
+      '他呼吸平稳，尾巴拍地，意思是"早安，今天吃什么"。',
+      '龙角上的纹路清晰起来，他彻底醒了。'
+    ],
+    happy: [
+      '金瞳亮起时，第一眼就看向你。',
+      '他伸懒腰时尾巴卷住你的手腕不放。',
+      '尾巴卷住你的手指，还舔了舔。',
+      '焰香重新浓起来，他凑过来蹭你脸。',
+      '龙角光泽恢复，他低头让你摸。',
+      '他睁眼后尾巴卷成心形，维持了三秒。',
+      '金瞳弯成月牙，他说"……早安，今天第一个看到的是你"。',
+      '他伸懒腰时把你卷进尾巴里一起醒。',
+      '尾巴卷住你的手指，亲了亲指尖。',
+      '焰香重新浓起来，他凑过来讨亲亲。',
+      '龙角光泽恢复，他故意蹭你唇角。',
+      '他睁眼后亲了亲你额头，尾巴缠住你腰。',
+      '金瞳里的光烧得滚烫，他说"……醒了，负责哄我"。',
+      '他呼吸变重，尾巴拍地，意思是"早安，要抱抱"。',
+      '龙角上的熔金色亮起来，像被点燃的蜡烛。'
+    ],
+    clingy: [
+      '金瞳亮起时，他第一句话是"你还在"。',
+      '他伸懒腰时尾巴缠紧你的腰，不肯松。',
+      '尾巴卷住你的手指，咬了一口又舔掉牙印。',
+      '焰香重新浓起来，他把你按进怀里醒。',
+      '龙角光泽恢复，他抵着你额头说早安。',
+      '他睁眼后把你整个卷进尾巴里，说"……再抱五分钟"。',
+      '金瞳只映着你，他说"醒了，第一眼要看到你"。',
+      '他伸懒腰时尾巴缠住你腰到腿，像要确认你还在。',
+      '尾巴卷住你的手指，他说"……早安，今天不准走"。',
+      '焰香浓得化不开，他凑过来亲你，还没完全醒。',
+      '龙角抵住你唇，他说"……醒了，利息该收了"。',
+      '他睁眼后尾巴缠成茧，把你包在里面。',
+      '金瞳里的光烧得滚烫，他说"……抱我起来，不然不起"。',
+      '他呼吸变重，尾巴缠紧，意思是"醒了也要粘着"。',
+      '龙角上的熔金色亮起来，他说"……早安，我的"。'
+    ]
+  },
+  tail: {
+    irritable: [
+      '尾巴卷住了闪亮物件，试图往身后藏，力道很大。',
+      '他用龙角蹭了蹭卷到的东西，确认质地，然后护得更紧。',
+      '尾巴尖卷着你的发带，偷拿行为被抓包，他瞪你。',
+      '卷到自己的鳞片碎片时，他愣了一下，然后藏起来。',
+      '尾巴卷住橙子，警惕地看了你一眼，卷到身后。',
+      '他卷住物件后尾巴竖成直线，像在说"我的，不给看"。',
+      '金瞳里的烦躁浮起来，他把卷到的东西护在肚子下面。',
+      '尾巴卷住闪亮物件后往角落里拖，拖痕很深。',
+      '他用龙角蹭了蹭，然后甩头，尾巴护得更紧。',
+      '尾巴尖卷着你的发带，被抓包后假装在整理鳞片。',
+      '他卷到金币后尾巴卷了三圈，像怕被人抢走。',
+      '金瞳缩成竖线，他说"……看什么看，没见过龙 hoard 吗"。',
+      '尾巴把物件卷到身后，他转身背对你，尾巴竖着。',
+      '他卷到鳞片碎片后愣了一下，然后塞到最深处。',
+      '尾巴卷住橙子后警惕地看你，尾巴尖却往你这边推了推。'
+    ],
+    sleepy: [
+      '尾巴卷住物件，软软地拖到身侧，差点掉地上。',
+      '他用龙角蹭了蹭，然后推给你看，眼睛半闭。',
+      '尾巴尖卷着你的发带，被抓包后假装在睡觉不知情。',
+      '卷到鳞片碎片时，他愣了一下，递给你，又趴回去。',
+      '尾巴卷住橙子，警惕地看你，却往你这边推，因为太困拿不稳。',
+      '他卷住物件后尾巴软软地铺在地上，像条金色的河。',
+      '金瞳半睁，他卷到东西后往怀里搂了搂，又睡过去。',
+      '尾巴卷住闪亮物件，但力道很松，随时会掉。',
+      '他用龙角蹭了蹭，然后推给你，尾巴软软地垂着。',
+      '尾巴尖卷着你的发带，被抓包后往你手里塞，然后秒睡。',
+      '他卷到金币后尾巴卷了一圈就松了，金币滚出来。',
+      '金瞳暗着，他说"……给你，我困了"。',
+      '尾巴把物件卷到身侧，他趴在上面，像趴在自己的小床上。',
+      '他卷到鳞片碎片后递给你，尾巴卷住你手腕，又睡过去。',
+      '尾巴卷住橙子后软软地推给你，意思是"帮我剥，我困"。'
+    ],
+    calm: [
+      '尾巴卷住了闪亮物件，试图往身后藏。',
+      '他用龙角蹭了蹭卷到的东西，确认质地。',
+      '尾巴尖卷着你的发带，偷拿行为被抓包。',
+      '卷到自己的鳞片碎片时，他愣了一下。',
+      '尾巴卷住橙子，警惕地看了你一眼。',
+      '他卷住物件后尾巴轻摆，像在说"看看就行"。',
+      '金瞳里的光浮起来，他把卷到的东西给你看了一眼。',
+      '尾巴卷住闪亮物件后往身侧放了放，没藏太深。',
+      '他用龙角蹭了蹭，然后推给你，尾巴尖在你手边晃。',
+      '尾巴尖卷着你的发带，被抓包后假装无辜。',
+      '他卷到金币后尾巴卷了两圈，像在说"我的"。',
+      '金瞳半眯，他说"……想要？求我"。',
+      '尾巴把物件卷到身后，他回头看你一眼。',
+      '他卷到鳞片碎片后愣了一下，让你保管。',
+      '尾巴卷住橙子后警惕地看你，然后剥给你。'
+    ],
+    happy: [
+      '尾巴卷住物件，藏到身后还回头看你一眼。',
+      '他用龙角蹭了蹭，然后推给你看。',
+      '尾巴尖卷着你的发带，被抓包后假装无辜。',
+      '卷到鳞片碎片时，他愣了一下，递给你。',
+      '尾巴卷住橙子，警惕地看你，却往你这边推。',
+      '他卷住物件后尾巴卷成心形，维持了三秒。',
+      '金瞳弯成月牙，他说"……看，我卷到了什么"。',
+      '尾巴卷住闪亮物件后塞到你手里，说"给你"。',
+      '他用龙角蹭了蹭，然后舔了舔你的手。',
+      '尾巴尖卷着你的发带，被抓包后蹭你撒娇。',
+      '他卷到金币后尾巴卷了三圈，然后推给你一半。',
+      '金瞳里的光浮起来，他说"……我的，也是你的"。',
+      '尾巴把物件卷到身前，他护着，但也给你看。',
+      '他卷到鳞片碎片后递给你，让你贴身收着。',
+      '尾巴卷住橙子后警惕地看你，然后剥给你。'
+    ],
+    clingy: [
+      '尾巴卷住物件，直接塞进你怀里。',
+      '他用龙角蹭了蹭，然后舔了舔你的手。',
+      '尾巴尖卷着你的发带，被抓包后缠住你讨饶。',
+      '卷到鳞片碎片时，他愣了一下，让你贴身收着。',
+      '尾巴卷住橙子，警惕地看你，然后喂到你嘴边。',
+      '他卷住物件后尾巴缠住你腰，说"给你，都给你"。',
+      '金瞳只映着你，他说"……我卷到的，全是你的"。',
+      '尾巴卷住闪亮物件后塞到你手里，然后缠住你手腕。',
+      '他用龙角蹭了蹭，然后亲了亲你的手。',
+      '尾巴尖卷着你的发带，被抓包后缠住你讨饶。',
+      '他卷到金币后尾巴卷了三圈，然后全推给你。',
+      '金瞳烧得滚烫，他说"……我的 hoard，分你一半"。',
+      '尾巴把物件卷到你怀里，他缠住你，说"你比物件重要"。',
+      '他卷到鳞片碎片后让你贴身收着，尾巴缠住你腰。',
+      '尾巴卷住橙子后喂到你嘴边，说"……张嘴，我剥的"。'
+    ]
+  },
+  polish: {
+    irritable: [
+      '他眯眼，尾巴尖烦躁地画圈，龙角覆上淡熔金色，但很不耐烦。',
+      '抛光时他偶尔发出低哼，尾巴尖卷住你手腕，力道时轻时重。',
+      '龙角光泽持续浮现，像被点燃的月牙，他偏开头。',
+      '他低头让你更方便动作，尾巴在地面拍得很重。',
+      '抛光完毕，龙角像两根小小的火炬，他甩了甩头。',
+      '他鳞片竖了一下，尾巴拍地，像在说"快点，别磨叽"。',
+      '金瞳里的烦躁随着抛光淡了一度，尾巴尖慢慢展开。',
+      '他偏开头，龙角上的光泽却越来越亮，口嫌体正直。',
+      '抛光时他低哼了一声，尾巴卷住你手指三秒，然后松开。',
+      '他甩了甩头，尾巴拍地，意思是"还行，凑合"。',
+      '龙角上的光泽变成熔金色，他说"……右边，再擦一下"。',
+      '他尾巴在你擦的时候僵着，但鳞片展开了，像在配合。',
+      '抛光完他龙角亮起来，尾巴尖在你手背上敲了一下，算谢谢。',
+      '金瞳半眯，他说"……下次早点擦，都暗了"。',
+      '他低头让你擦肚子上的鳞片，尾巴护住脸，像只闹脾气的猫。'
+    ],
+    sleepy: [
+      '他眯眼，尾巴尖软软地画圈，龙角蹭了蹭你的手又垂下去。',
+      '抛光时他哼得像在梦呓，尾巴卷住你的手指，快睡着了。',
+      '龙角光泽浮现，他故意低头让你多擦一会儿，因为舒服。',
+      '他让你更方便动作，尾巴却软软地搭在你膝上。',
+      '抛光完毕，他低头把龙角凑到你脸边，然后打了个哈欠。',
+      '他躺在你腿上任擦，尾巴铺在地上，像条金色的河。',
+      '金瞳半睁，他说"……再擦一会儿，我数着，一百下"。',
+      '抛光时他哼了一声，尾巴卷住你手腕往怀里拉。',
+      '龙角上的光泽柔和，他快睡着了还在配合你抬下巴。',
+      '他甩了甩头，尾巴软软地拍地，意思是"舒服，但困"。',
+      '抛光完他龙角亮起来，立刻趴回去，尾巴卷住你脚踝。',
+      '金瞳暗下去，他说"……擦完抱我，我困了"。',
+      '他尾巴在你擦的时候软成一条线，像在说"继续，别停"。',
+      '抛光时他打了个哈欠，龙角差点戳到你。',
+      '他低头把龙角凑到你脸边，然后秒睡，尾巴还卷着你。'
+    ],
+    calm: [
+      '他眯眼，尾巴尖画圈，龙角覆上淡熔金色。',
+      '抛光时他偶尔发出低哼，尾巴尖卷住你的手腕。',
+      '龙角光泽持续浮现，像被点燃的月牙。',
+      '他低头让你更方便动作，尾巴在地面轻拍。',
+      '抛光完毕，龙角像两根小小的火炬。',
+      '他主动把龙角凑过来，尾巴轻摆，像在说"继续"。',
+      '金瞳半眯，他尾巴尖在你手背上敲出轻快的节拍。',
+      '抛光时他哼得很舒服，尾巴卷成松松的圈。',
+      '龙角上的光泽越来越亮，他转头看自己的倒影。',
+      '他甩了甩头，尾巴拍地，意思是"不错，亮了"。',
+      '抛光完他龙角像火炬，他说"……今天服务不错"。',
+      '金瞳里的光浮起来，他低头让你摸龙角。',
+      '他尾巴在你擦的时候卷住你手腕，像在说"谢谢"。',
+      '抛光时他鳞片展开，配合得很好，尾巴尖偶尔敲地。',
+      '他低头把龙角凑到你脸边，让你看亮不亮。'
+    ],
+    happy: [
+      '他眯眼，尾巴尖画圈，龙角蹭了蹭你的手。',
+      '抛光时他哼得大声，尾巴卷住你的手指。',
+      '龙角光泽浮现，他故意低头让你多擦一会儿。',
+      '他让你更方便动作，尾巴却缠住你的腰。',
+      '抛光完毕，他低头把龙角凑到你脸边炫耀。',
+      '他尾巴卷成心形，维持了很久，像在说"开心"。',
+      '金瞳弯成月牙，他说"……再擦一下，就一下"。',
+      '抛光时他舔了舔你沾油的手指，尾巴缠紧。',
+      '龙角上的光泽亮得像熔金，他转头问你亮不亮。',
+      '他甩了甩头，尾巴拍地，意思是"完美，奖励我"。',
+      '抛光完他龙角像火炬，他说"……奖励我一个亲亲"。',
+      '金瞳里的光烧起来，他尾巴在你背上画圈。',
+      '他尾巴在你擦的时候缠住你腰，像在说"别走"。',
+      '抛光时他故意咬你手指，力道刚好不疼。',
+      '他低头把龙角凑到你唇边，说"……亲一下，算小费"。'
+    ],
+    clingy: [
+      '他眯眼，尾巴把你圈住，说"只准你给我擦"。',
+      '抛光时他哼得像在唱歌，尾巴缠紧你的腰。',
+      '龙角光泽浮现，他咬你手指又讨好地舔掉。',
+      '他让你更方便动作，方式是把你按在他膝上。',
+      '抛光完毕，他龙角蹭过你唇，说"奖励我"。',
+      '他尾巴缠住你腰到腿，说"擦一辈子，不准停"。',
+      '金瞳烧得滚烫，他说"……擦完要抱，抱完要亲"。',
+      '抛光时他哼得断断续续，因为太舒服。',
+      '龙角上的光泽亮得像熔金，他抵着你额头蹭。',
+      '他甩了甩头，尾巴缠紧，意思是"还不够亮，再擦"。',
+      '抛光完他龙角像火炬，他说"……奖励我，现在"。',
+      '金瞳只映着你，他尾巴在你手心里写"还要"。',
+      '他尾巴在你擦的时候缠成茧，把你包在里面。',
+      '抛光时他故意让你多擦一会儿，方式是把你按在膝上。',
+      '他低头把龙角凑到你唇边，说"……亲一下，算利息"。'
+    ]
+  },
+  flame: {
+    irritable: [
+      '他喷出一小簇金色火焰，空气温度骤升，尾巴还在烦躁地拍地。',
+      '焰息将闪亮物品往他身边推了推，他护得很紧。',
+      '金瞳在火光中更亮，尾巴得意地摇摆，但带着攻击性。',
+      '咳嗽时他偏过头，尾巴尖尴尬地卷了卷，然后假装没事。',
+      '火焰在空中画了个不规则的圈，像他的心情。',
+      '他喷出的焰息比平常烈，尾巴竖成直线，像在发泄。',
+      '金瞳缩成竖线，他说"……看什么，没见过龙喷火吗"。',
+      '焰息把物品推到他脚边，他护食姿态明显。',
+      '他咳嗽时偏头，尾巴拍地，像在说"没事，继续"。',
+      '火焰画了个歪扭的圈，他甩了甩头，尾巴僵着。',
+      '他喷火时尾巴卷住你手腕，力道大得像在说"退后"。',
+      '金瞳里的烦躁在火光中闪了一下，他说"……今天状态不好"。',
+      '焰息把地面烤出一小块焦痕，他尾巴护住那地方。',
+      '他咳嗽时尾巴卷住自己鼻子，焰香里混着一点焦躁。',
+      '火焰在空中炸开一小簇火星，他甩头，尾巴拍地。'
+    ],
+    sleepy: [
+      '他喷出焰息，火光软软地晃了一下，他差点又睡着。',
+      '焰息推来闪亮物品，他推给你一半，眼睛半闭。',
+      '金瞳在火光中更亮，尾巴卷住你的手腕，没什么力气。',
+      '咳嗽时他偏头，却把你护在身后，虽然站不稳。',
+      '火焰画了个圈，他把你圈进圈里一起烤火，然后靠着你睡。',
+      '他喷出的焰息像蜡烛火苗，尾巴软软地卷住你。',
+      '金瞳半睁，他说"……火小，别嫌弃，我困了"。',
+      '焰息把物品推到你脚边，他趴在上面，像趴在自己的小床上。',
+      '他咳嗽时尾巴卷住你腰，意思是"靠着我，别动"。',
+      '火焰画了个松散的圈，他把你圈进去，然后秒睡。',
+      '他喷火时尾巴软软地缠住你，像在说"暖和吗"。',
+      '金瞳暗着，他说"……火给你，我睡"。',
+      '焰息把地面烤得温温的，他趴在上面，尾巴铺成扇形。',
+      '他咳嗽时尾巴卷住你手指，焰香淡得像要消散。',
+      '火焰在空中闪了一下，他头一歪，又睡着了。'
+    ],
+    calm: [
+      '他喷出一小簇金色火焰，空气温度骤升。',
+      '焰息将闪亮物品往他身边推了推。',
+      '金瞳在火光中更亮，尾巴得意地摇摆。',
+      '咳嗽时他偏过头，尾巴尖尴尬地卷了卷。',
+      '火焰在空中画了个圈，然后消散成金粉。',
+      '他喷出的焰息平稳，尾巴轻摆，像在说"看，我会这个"。',
+      '金瞳里的光浮起来，他尾巴卷住你手腕，确认你没事。',
+      '焰息把物品推到你们中间，他推给你一半。',
+      '他咳嗽时偏头，尾巴拍地，像在说"小失误"。',
+      '火焰画了个完美的圈，他甩了甩头，尾巴轻摆。',
+      '他喷火时尾巴在你腿边扫过，像在说"暖和吗"。',
+      '金瞳半眯，他说"……今天火候刚好"。',
+      '焰息把地面烤出一小块暖痕，他尾巴护着那地方。',
+      '他咳嗽时尾巴卷住自己鼻子，焰香里混着一点笑意。',
+      '火焰在空中画了个圈，消散时像金色的雪。'
+    ],
+    happy: [
+      '他喷出焰息，火光里先看向你确认你没事。',
+      '焰息推来闪亮物品，他推给你一半。',
+      '金瞳在火光中更亮，尾巴卷住你的手腕。',
+      '咳嗽时他偏头，却把你护在身后。',
+      '火焰画了个圈，他把你圈进圈里一起烤火。',
+      '他喷出的焰息比平常亮，尾巴卷成心形又弹开。',
+      '金瞳弯成月牙，他说"……看，我烤的，厉害吧"。',
+      '焰息把物品推到你们中间，他先挑最好的给你。',
+      '他咳嗽时偏头，尾巴却缠紧你不让你看。',
+      '火焰画了个心，他假装是巧合。',
+      '他喷火时尾巴缠住你腰，像在说"暖和吧，我厉害吧"。',
+      '金瞳里的光烧起来，他说"……火给你，我也给你"。',
+      '焰息把地面烤得暖暖的，他尾巴卷住你脚踝。',
+      '他咳嗽时尾巴卷住你手指，焰香里混着得意。',
+      '火焰在空中写了你的名字，他说是风干的。'
+    ],
+    clingy: [
+      '他喷出焰息，火光只为你一个人升温。',
+      '焰息推来物品，他全塞给你，自己不要。',
+      '金瞳在火光中更亮，尾巴把你卷进火圈中心。',
+      '咳嗽时他偏头，却把你按进怀里不让担心。',
+      '火焰写了你的名字，他说是风干的。',
+      '他喷出的焰息围着你转，尾巴缠住你腰不让你动。',
+      '金瞳只映着你，他说"……火给你，我只要你"。',
+      '焰息把物品全推到你脚边，他尾巴缠住你说"都是你的"。',
+      '他咳嗽时尾巴卷住你脖子，意思是"别动，我没事"。',
+      '火焰画了个心，他抵着你额头说"只为你画的"。',
+      '他喷火时尾巴把你整个圈住，像在说"我的火，我的人"。',
+      '金瞳烧得滚烫，他说"……焰息是我的，你是我的"。',
+      '焰息把地面烤得发烫，他把你按在暖地上，尾巴缠紧。',
+      '他咳嗽时尾巴卷住你腰，焰香里混着"别走"。',
+      '火焰在空中绕着你转了三圈，他说"……缠着你，像我的尾巴"。'
+    ]
+  },
+  tease: {
+    irritable: {
+      'poke-horn': [
+        '你戳他龙角，他猛地偏头，金瞳里烧着不耐烦的光。',
+        '尾巴僵了一瞬，他低哼一声，意思是"现在别碰我"。',
+        '龙角上的温度骤降，他往旁边挪了半步。',
+        '他甩了甩头，尾巴在你手背上不轻不重地敲了一下。',
+        '金瞳半眯，他盯着你看了一秒，然后转头不理你。',
+        '你戳第二下，他尾巴竖成直线，像在说"够了"。',
+        '他龙角偏开，焰香里混着焦躁，他说"……手不想要了？"',
+        '尾巴卷住你手腕往外推，力道大得像在驱赶。',
+        '他瞪着你，龙角上的光泽变成暗红色，像要喷火。',
+        '你戳完他转身背对你，尾巴护住龙角，像护住伤口。',
+        '他低吼了一声，尾巴拍地三下，像在说"不，不，不"。',
+        '金瞳缩成竖线，他说"……再戳，我就把你卷起来扔出去"。',
+        '他龙角蹭过地面，尾巴僵直，像只炸毛的猫。',
+        '你戳完他愣了一秒，尾巴卷住你手指又甩开，反复三次。',
+        '他偏开头，尾巴尖在你脚边扫过，意思是"离我远点"。'
+      ],
+      'pull-tail': [
+        '你扯他尾巴，他整条尾巴僵成直线，回头瞪你。',
+        '尾巴尖从你手里滑出去，他卷到身后护住。',
+        '他低哼一声，金瞳里写着"你完了，但不是现在"。',
+        '龙角低垂，他用尾巴扫了扫地面，像在压抑什么。',
+        '尾巴卷住自己身体，他把你晾在一边三秒钟。',
+        '你扯第二下，他尾巴卷住你手腕，力道大得发疼。',
+        '他瞪着你，焰香里混着焦躁的热气，呼吸变重。',
+        '尾巴竖成直线，他说"……尾巴不是随便扯的，懂？"',
+        '他转身背对你，尾巴护住全身，像道金色的栅栏。',
+        '你扯完他愣了一下，尾巴尖在你手背上敲了一下，算警告。',
+        '他低吼了一声，龙角上的光泽变成暗红色。',
+        '金瞳缩成竖线，他说"……再扯，我就用尾巴把你绑起来"。',
+        '他尾巴卷成防御姿态，像只被惹毛的猫。',
+        '你扯完他甩了甩头，尾巴拍地，意思是"记仇了"。',
+        '他偏开头，尾巴尖在你脚边扫过，力道不轻不重。'
+      ],
+      'scare': [
+        '你突然吓他，他整条龙弹起来，焰息差点喷出来。',
+        '金瞳缩成竖线，尾巴炸开一样卷到身前。',
+        '他瞪着你，呼吸很重，焰香浓得呛人。',
+        '尾巴尖在你眼前晃了一下，他假装要咬你，停在半空。',
+        '他偏开头，尾巴拍地，说"等我清醒了再收拾你"。',
+        '你吓完他尾巴竖成直线，像根金色的棍子。',
+        '他瞪着你，龙角上的光泽变成暗红色，像要喷火。',
+        '尾巴卷住你手腕，力道大得像在说"你找死"。',
+        '他低哼了一声，焰香里混着火星，空气温度骤升。',
+        '你吓完他愣了三秒，尾巴尖在你手背上敲了一下，算报复预告。',
+        '他甩了甩头，尾巴拍地三下，像在说"记着，这笔账"。',
+        '金瞳缩成竖线，他说"……下次我吓回来，十倍"。',
+        '他尾巴护住全身，像只炸毛的猫，龙角低垂。',
+        '你吓完他转身背对你，尾巴僵直，像在说"别烦我"。',
+        '他偏开头，尾巴尖在你脚边扫过，力道大得像在驱赶。'
+      ],
+      '笨龙': [
+        '你在他耳边说笨龙，他整条龙僵住，尾巴炸鳞。',
+        '金瞳里写满不可置信，他转头盯着你，像在看敌人。',
+        '尾巴卷住你手腕，力道大得发疼，他低吼了一声。',
+        '龙角上的光泽变成暗红色，他往后退了一步。',
+        '他把你推开，尾巴护住全身，说"出去"。',
+        '你再说一遍，他尾巴竖成直线，像根金色的棍子。',
+        '他瞪着你，焰香里混着火星，空气烫得吓人。',
+        '尾巴卷住你腰，力道大得像要把你扔出去。',
+        '他低吼了一声，金瞳缩成竖线，像要喷火。',
+        '你说完他愣了三秒，尾巴拍地，意思是"绝交三秒"。',
+        '他甩了甩头，龙角上的光泽暗下去，像被浇了冷水。',
+        '金瞳里烧着烦躁的光，他说"……再说一次，我就把你卷成粽子"。',
+        '他尾巴护住全身，转身背对你，像只被惹毛的猫。',
+        '你说完他转身就走，尾巴僵直，像在说"别跟来"。',
+        '他偏开头，尾巴尖在你脚边扫过，力道大得像在驱赶。'
+      ]
+    },
+    sleepy: {
+      'poke-horn': [
+        '你戳他龙角，他迷迷糊糊地蹭了蹭你手指。',
+        '金瞳半睁，他以为是在梦里，尾巴软软地卷住你。',
+        '龙角歪向一边，他哼了一声，像在说"再戳一下"。',
+        '他打了个哈欠，尾巴尖在你手心里画了个圈。',
+        '他把你手指卷进尾巴里，继续睡。',
+        '你戳第二下，他尾巴卷住你手腕往怀里拉，像在说"一起睡"。',
+        '他眯着眼，龙角蹭过你手心，温度比平时低。',
+        '尾巴软软地缠住你手指，他哼了一声又睡过去。',
+        '他把你当成梦里的东西，舔了舔你指尖又闭上眼。',
+        '你戳完他愣了一下，尾巴尖在你手背上敲了一下，像在说"乖"。',
+        '他翻了个身，尾巴铺在地上，龙角歪向你这边。',
+        '金瞳半睁，他说"……再戳一下，我就醒了，你负责"。',
+        '他尾巴卷成松松的圈，把你圈在里面，继续睡。',
+        '你戳完他往你怀里拱了拱，尾巴缠住你腰。',
+        '他偏开头，尾巴尖在你脚边扫过，力道轻得像羽毛。'
+      ],
+      'pull-tail': [
+        '你扯他尾巴，他尾巴尖卷住你的手指，拉过去垫在身下。',
+        '金瞳半睁，他以为你在跟他玩，尾巴缠得更紧。',
+        '他哼了一声，尾巴软软地拍地，像在撒娇。',
+        '龙角蹭了蹭你手腕，他把你当成睡前故事。',
+        '尾巴卷住你的衣角，他闭着眼说"别走"。',
+        '你扯第二下，他尾巴卷住你腰，像在说"一起睡"。',
+        '他眯着眼，尾巴软软地缠住你手腕，像条金色的围巾。',
+        '尾巴尖在你手心里挠了一下，他翻了个身又睡过去。',
+        '他把你当成抱枕，尾巴缠住你腰到腿，不肯松。',
+        '你扯完他愣了一下，尾巴尖在你手背上敲了一下，像在说"好梦"。',
+        '他打了个哈欠，尾巴铺在地上，像条金色的河。',
+        '金瞳半睁，他说"……再扯一下，我就醒了，你哄我睡"。',
+        '他尾巴卷成松松的圈，把你圈在里面，秒睡。',
+        '你扯完他往你怀里拱了拱，尾巴缠住你脖子。',
+        '他偏开头，尾巴尖在你脚边扫过，力道轻得像在撒娇。'
+      ],
+      'scare': [
+        '你突然吓他，他抖了一下，然后迷迷糊糊地把你卷进怀里。',
+        '金瞳睁开一条缝，认出是你，尾巴缠住你的腰。',
+        '他打了个哈欠，尾巴拍地，说"吓完了？陪我睡"。',
+        '龙角蹭了蹭你额头，他把你当成抱枕。',
+        '尾巴护住你，他闭着眼说"下次换个方式叫我"。',
+        '你吓完他尾巴卷住你腰，像在说"抱紧，继续睡"。',
+        '他眯着眼，尾巴软软地缠住你手腕，像在说"别闹"。',
+        '尾巴尖在你手心里挠了一下，他翻了个身又睡过去。',
+        '他把你卷进怀里，尾巴缠住你腰到腿，秒睡。',
+        '你吓完他愣了一下，尾巴尖在你手背上敲了一下，像在说"早安"。',
+        '他打了个哈欠，尾巴铺在地上，像条金色的河。',
+        '金瞳半睁，他说"……吓我？亲一下，我就原谅你"。',
+        '他尾巴卷成松松的圈，把你圈在里面，继续睡。',
+        '你吓完他往你怀里拱了拱，尾巴缠住你脖子。',
+        '他偏开头，尾巴尖在你脚边扫过，力道轻得像羽毛。'
+      ],
+      '笨龙': [
+        '你在他耳边说笨龙，他耳朵动了一下，尾巴卷住你。',
+        '金瞳半睁，他以为自己在做梦，哼了一声。',
+        '尾巴尖在你手背上敲了一下，他翻了个身。',
+        '龙角低垂，他把你手指卷进尾巴里，继续睡。',
+        '他闭着眼说"梦里也不许说这个"，尾巴却缠得更紧。',
+        '你再说一遍，他尾巴卷住你腰，像在说"梦里也要欺负我"。',
+        '他眯着眼，尾巴软软地缠住你手腕，像在说"别吵"。',
+        '尾巴尖在你手心里挠了一下，他翻了个身又睡过去。',
+        '他把你卷进怀里，尾巴缠住你腰到腿，梦呓"……换别的词"。',
+        '你说完他愣了一下，尾巴尖在你手背上敲了一下，像在说"坏"。',
+        '他打了个哈欠，尾巴铺在地上，像条金色的河。',
+        '金瞳半睁，他说"……说这个词，梦里也要罚你"。',
+        '他尾巴卷成松松的圈，把你圈在里面，秒睡。',
+        '你说完他往你怀里拱了拱，尾巴缠住你脖子。',
+        '他偏开头，尾巴尖在你脚边扫过，力道轻得像羽毛。'
+      ]
+    },
+    calm: {
+      'poke-horn': [
+        '你戳他龙角，他偏头看你，金瞳里浮起一点无奈。',
+        '尾巴尖在你手背上敲了一下，力道刚好不疼。',
+        '龙角蹭了蹭你指尖，他说"戳够了？"',
+        '他甩了甩头，尾巴卷住你的手腕，维持了三秒。',
+        '金瞳微眯，他低头把龙角凑到你手边，示意继续。',
+        '你戳第二下，他尾巴卷住你手指，像在说"再戳一下试试"。',
+        '他眯着眼，龙角蹭过你手心，温度刚好。',
+        '尾巴软软地缠住你手指，他哼了一声。',
+        '他把你手指拉到嘴边，亲了一下，像在说"利息"。',
+        '你戳完他愣了一下，尾巴尖在你手背上敲了一下，算回应。',
+        '他翻了个身，尾巴铺在地上，龙角歪向你这边。',
+        '金瞳微眯，他说"……戳龙角，要收费的，亲一下抵一次"。',
+        '他尾巴卷成松松的圈，把你圈在里面，像在说"继续"。',
+        '你戳完他往你怀里拱了拱，尾巴缠住你腰。',
+        '他偏开头，尾巴尖在你脚边扫过，力道刚好。'
+      ],
+      'pull-tail': [
+        '你扯他尾巴，尾巴尖卷住你的手指，拉过去亲了一下。',
+        '金瞳里浮起一点光，他说"扯尾巴要付出代价的"。',
+        '他转身用尾巴缠住你的腰，力道很轻。',
+        '龙角低垂，他把你扯到身前，尾巴卷成圈。',
+        '尾巴尖在你手心里挠了一下，他假装什么都没做。',
+        '你扯第二下，他尾巴卷住你腰到腿，像在说"跑不掉了"。',
+        '他眯着眼，尾巴软软地缠住你手腕，像条金色的围巾。',
+        '尾巴尖在你手心里挠了一下，他舔了舔你指尖。',
+        '他把你扯进怀里，尾巴缠住你腰，像在说"利息"。',
+        '你扯完他愣了一下，尾巴尖在你手背上敲了一下，算标记。',
+        '他打了个哈欠，尾巴铺在地上，像条金色的河。',
+        '金瞳微眯，他说"……扯尾巴，要赔的，亲一下"。',
+        '他尾巴卷成松松的圈，把你圈在里面，像在说"我的"。',
+        '你扯完他往你怀里拱了拱，尾巴缠住你脖子。',
+        '他偏开头，尾巴尖在你脚边扫过，力道刚好。'
+      ],
+      'scare': [
+        '你突然吓他，他抖了一下，然后尾巴卷住你笑出声。',
+        '金瞳缩了一瞬，然后浮起光，他说"幼稚"。',
+        '他把你拉进尾巴圈里，说"吓完要负责哄的"。',
+        '龙角蹭了蹭你额头，焰香里混着一点笑意。',
+        '尾巴拍地，他说"下次换我吓你"，金瞳弯了。',
+        '你吓完他尾巴卷住你腰，像在说"抱紧，我脆弱"。',
+        '他眯着眼，尾巴软软地缠住你手腕，像在说"再来一次"。',
+        '尾巴尖在你手心里挠了一下，他舔了舔你指尖。',
+        '他把你卷进怀里，尾巴缠住你腰，像在说"利息"。',
+        '你吓完他愣了一下，尾巴尖在你手背上敲了一下，算预约。',
+        '他打了个哈欠，尾巴铺在地上，像条金色的河。',
+        '金瞳微眯，他说"……吓我？亲一下，我就原谅你"。',
+        '他尾巴卷成松松的圈，把你圈在里面，像在说"继续"。',
+        '你吓完他往你怀里拱了拱，尾巴缠住你脖子。',
+        '他偏开头，尾巴尖在你脚边扫过，力道刚好。'
+      ],
+      '笨龙': [
+        '你在他耳边说笨龙，他僵了一瞬，尾巴扫了扫地面。',
+        '金瞳里写满拒绝，他说"你故意的，对吧"。',
+        '他转头不理你，尾巴却卷住你的衣角。',
+        '龙角低垂，他低声说"再说一次，我就把你卷起来"。',
+        '尾巴尖在你手背上敲了一下，他假装没听见。',
+        '你再说一遍，他尾巴卷住你腰，像在说"你完了"。',
+        '他眯着眼，尾巴软软地缠住你手腕，像在说"别闹"。',
+        '尾巴尖在你手心里挠了一下，他翻了个身。',
+        '他把你卷进怀里，尾巴缠住你腰，像在说"惩罚"。',
+        '你说完他愣了一下，尾巴尖在你手背上敲了一下，算警告。',
+        '他打了个哈欠，尾巴铺在地上，像条金色的河。',
+        '金瞳微眯，他说"……说这个词，要罚的，亲一下抵一次"。',
+        '他尾巴卷成松松的圈，把你圈在里面，像在说"不许走"。',
+        '你说完他往你怀里拱了拱，尾巴缠住你脖子。',
+        '他偏开头，尾巴尖在你脚边扫过，力道刚好。'
+      ]
+    },
+    happy: {
+      'poke-horn': [
+        '你戳他龙角，他偏头咬住你手指，力道刚好不疼。',
+        '金瞳里烧着戏谑的光，他说"戳龙角，后果自负"。',
+        '尾巴卷住你的腰，他把你拉过来抵住龙角。',
+        '龙角蹭过你的唇角，他说"再戳一下试试"。',
+        '他甩了甩头，尾巴在你背上画圈，写着"继续"。',
+        '你戳第二下，他尾巴卷住你腰到腿，像在说"跑不掉了"。',
+        '他眯着眼，龙角蹭过你手心，温度比平常高。',
+        '尾巴软软地缠住你手指，他舔了舔你指尖。',
+        '他把你手指拉到嘴边，咬了一下，像在说"利息"。',
+        '你戳完他愣了一下，尾巴尖在你手背上敲了一下，算邀请。',
+        '他翻了个身，尾巴铺在地上，龙角歪向你这边。',
+        '金瞳弯成月牙，他说"……戳龙角，要赔的，亲三下"。',
+        '他尾巴卷成心形，把你圈在里面，像在说"我的"。',
+        '你戳完他往你怀里拱了拱，尾巴缠住你腰。',
+        '他偏开头，尾巴尖在你脚边扫过，力道刚好。'
+      ],
+      'pull-tail': [
+        '你扯他尾巴，他整条尾巴卷住你，把你拖进怀里。',
+        '金瞳弯成月牙，他说"扯尾巴，要赔的，亲一下"。',
+        '他转身把你圈在尾巴里，龙角蹭了蹭你额头。',
+        '尾巴尖在你颈侧扫过，他说"你主动惹我的"。',
+        '他卷住你，尾巴越缠越紧，像在说"跑不掉了"。',
+        '你扯第二下，他尾巴卷住你腰到腿，像在说"利息翻倍"。',
+        '他眯着眼，尾巴软软地缠住你手腕，像条金色的围巾。',
+        '尾巴尖在你手心里挠了一下，他舔了舔你指尖。',
+        '他把你拖进怀里，尾巴缠住你腰，像在说"我的"。',
+        '你扯完他愣了一下，尾巴尖在你手背上敲了一下，算盖章。',
+        '他打了个哈欠，尾巴铺在地上，像条金色的河。',
+        '金瞳弯成月牙，他说"……扯尾巴，要赔一辈子"。',
+        '他尾巴卷成心形，把你圈在里面，像在说"不许走"。',
+        '你扯完他往你怀里拱了拱，尾巴缠住你脖子。',
+        '他偏开头，尾巴尖在你脚边扫过，力道刚好。'
+      ],
+      'scare': [
+        '你突然吓他，他反吓你，焰息在你耳边炸开一小簇。',
+        '金瞳缩成竖线又展开，他说"你吓我？我吓回来"。',
+        '他把你按在尾巴圈里，说"吓完了，该我收利息"。',
+        '龙角抵住你额头，他说"心跳很快？我也是"。',
+        '尾巴缠住你的手腕，他说"下次直接亲我，更快"。',
+        '你吓完他尾巴卷住你腰，像在说"抱紧，我脆弱"。',
+        '他眯着眼，尾巴软软地缠住你手腕，像在说"再来一次"。',
+        '尾巴尖在你手心里挠了一下，他舔了舔你指尖。',
+        '他把你卷进怀里，尾巴缠住你腰，像在说"利息"。',
+        '你吓完他愣了一下，尾巴尖在你手背上敲了一下，算预约。',
+        '他打了个哈欠，尾巴铺在地上，像条金色的河。',
+        '金瞳弯成月牙，他说"……吓我？亲一下，我就原谅你"。',
+        '他尾巴卷成心形，把你圈在里面，像在说"继续"。',
+        '你吓完他往你怀里拱了拱，尾巴缠住你脖子。',
+        '他偏开头，尾巴尖在你脚边扫过，力道刚好。'
+      ],
+      '笨龙': [
+        '你在他耳边说笨龙，他愣了一瞬，然后笑出声。',
+        '金瞳里写满"你找打"，尾巴却卷住你撒娇。',
+        '他把你卷进怀里，说"说这个词，要罚的"。',
+        '龙角蹭了蹭你颈侧，他说"罚你一直待在我怀里"。',
+        '尾巴尖在你手背上敲了一下，他亲了亲你指尖。',
+        '你再说一遍，他尾巴卷住你腰，像在说"罚你亲我"。',
+        '他眯着眼，尾巴软软地缠住你手腕，像在说"别闹"。',
+        '尾巴尖在你手心里挠了一下，他翻了个身。',
+        '他把你卷进怀里，尾巴缠住你腰，像在说"惩罚"。',
+        '你说完他愣了一下，尾巴尖在你手背上敲了一下，算盖章。',
+        '他打了个哈欠，尾巴铺在地上，像条金色的河。',
+        '金瞳弯成月牙，他说"……说这个词，要罚一辈子"。',
+        '他尾巴卷成心形，把你圈在里面，像在说"不许走"。',
+        '你说完他往你怀里拱了拱，尾巴缠住你脖子。',
+        '他偏开头，尾巴尖在你脚边扫过，力道刚好。'
+      ]
+    },
+    clingy: {
+      'poke-horn': [
+        '你戳他龙角，他顺势把龙角抵在你唇上。',
+        '金瞳烧得滚烫，他说"戳这里，不如亲这里"。',
+        '尾巴卷住你的腰到腿，他说"戳够了，该我了"。',
+        '龙角蹭过你的唇，他咬了一下你指尖。',
+        '他把你按在龙角上，说"继续，我喜欢"。',
+        '你戳第二下，他尾巴卷住你腰到腿，像在说"跑不掉了"。',
+        '他眯着眼，龙角蹭过你手心，温度烧得发烫。',
+        '尾巴软软地缠住你手指，他舔了舔你指尖。',
+        '他把你手指拉到嘴边，咬了一下，像在说"我的"。',
+        '你戳完他愣了一下，尾巴尖在你手背上敲了一下，算邀请。',
+        '他翻了个身，尾巴铺在地上，龙角歪向你这边。',
+        '金瞳烧得滚烫，他说"……戳龙角，要赔的，亲一辈子"。',
+        '他尾巴卷成心形，把你圈在里面，像在说"我的"。',
+        '你戳完他往你怀里拱了拱，尾巴缠住你腰。',
+        '他偏开头，尾巴尖在你脚边扫过，力道刚好。'
+      ],
+      'pull-tail': [
+        '你扯他尾巴，他尾巴缠住你手腕，把你拉进怀里。',
+        '金瞳里只映着你，他说"扯尾巴，要赔的，亲一下"。',
+        '他转身把你圈在尾巴里，龙角抵住你额头。',
+        '尾巴尖在你唇边扫过，他说"赔我一个亲亲"。',
+        '他卷住你，尾巴越缠越紧，低声说"不够"。',
+        '你扯第二下，他尾巴卷住你腰到腿，像在说"利息翻倍"。',
+        '他眯着眼，尾巴软软地缠住你手腕，像条金色的围巾。',
+        '尾巴尖在你手心里挠了一下，他舔了舔你指尖。',
+        '他把你拉进怀里，尾巴缠住你腰，像在说"我的"。',
+        '你扯完他愣了一下，尾巴尖在你手背上敲了一下，算盖章。',
+        '他打了个哈欠，尾巴铺在地上，像条金色的河。',
+        '金瞳烧得滚烫，他说"……扯尾巴，要赔一辈子"。',
+        '他尾巴卷成心形，把你圈在里面，像在说"不许走"。',
+        '你扯完他往你怀里拱了拱，尾巴缠住你脖子。',
+        '他偏开头，尾巴尖在你脚边扫过，力道刚好。'
+      ],
+      'scare': [
+        '你突然吓他，他把你按进尾巴圈里亲下来。',
+        '金瞳缩了一瞬，然后烧起来，他说"吓我？亲回来"。',
+        '他把你圈住，说"心跳很快？我帮你数数"。',
+        '龙角抵住你唇，他说"数到三，继续亲"。',
+        '尾巴缠住你的手腕，他说"别走了，今天"。',
+        '你吓完他尾巴卷住你腰，像在说"抱紧，我脆弱"。',
+        '他眯着眼，尾巴软软地缠住你手腕，像在说"再来一次"。',
+        '尾巴尖在你手心里挠了一下，他舔了舔你指尖。',
+        '他把你卷进怀里，尾巴缠住你腰，像在说"利息"。',
+        '你吓完他愣了一下，尾巴尖在你手背上敲了一下，算预约。',
+        '他打了个哈欠，尾巴铺在地上，像条金色的河。',
+        '金瞳烧得滚烫，他说"……吓我？亲一下，我就原谅你"。',
+        '他尾巴卷成心形，把你圈在里面，像在说"继续"。',
+        '你吓完他往你怀里拱了拱，尾巴缠住你脖子。',
+        '他偏开头，尾巴尖在你脚边扫过，力道刚好。'
+      ],
+      '笨龙': [
+        '你在他耳边说笨龙，他僵了一瞬，然后把你卷得更紧。',
+        '金瞳里写满"你故意的"，尾巴却缠住你讨饶。',
+        '他把你按进怀里，说"说这个词，要罚一辈子"。',
+        '龙角蹭了蹭你颈侧，他说"罚你每天都来"。',
+        '尾巴尖在你手背上敲了一下，他舔掉你耳边的气息。',
+        '你再说一遍，他尾巴卷住你腰，像在说"罚你亲我"。',
+        '他眯着眼，尾巴软软地缠住你手腕，像在说"别闹"。',
+        '尾巴尖在你手心里挠了一下，他翻了个身。',
+        '他把你卷进怀里，尾巴缠住你腰，像在说"惩罚"。',
+        '你说完他愣了一下，尾巴尖在你手背上敲了一下，算盖章。',
+        '他打了个哈欠，尾巴铺在地上，像条金色的河。',
+        '金瞳烧得滚烫，他说"……说这个词，要罚一辈子"。',
+        '他尾巴卷成心形，把你圈在里面，像在说"不许走"。',
+        '你说完他往你怀里拱了拱，尾巴缠住你脖子。',
+        '他偏开头，尾巴尖在你脚边扫过，力道刚好。'
+      ]
+    }
+  },
+  gift: {
+    irritable: [
+      '他接过礼物，金瞳里的烦躁淡了一度，尾巴尖卷住你手腕。',
+      '他嗅了嗅，尾巴扫了扫地面，说"……谢谢"。',
+      '龙角低垂，他把礼物收进尾巴里，力道很轻。',
+      '他看了你一眼，尾巴缠住你的手指，维持了三秒。',
+      '金瞳微眯，他说"别以为这个就能让我不生气"。',
+      '他接过礼物后尾巴僵了一下，然后慢慢卷住你腰。',
+      '他嗅了嗅，龙角蹭了蹭礼物，尾巴尖在你手边晃。',
+      '尾巴把礼物卷到身后，他说"……收了，但不代表原谅"。',
+      '他低头看礼物，金瞳里的烦躁像退潮一样慢慢退。',
+      '尾巴卷住礼物和你手腕，他说"……下次别惹我，比送礼有用"。',
+      '他接过礼物后愣了一下，尾巴拍地，像在说"算你懂事"。',
+      '龙角低垂，他把礼物贴在胸口，尾巴护住。',
+      '他看了你一眼，尾巴缠紧又松开，反复三次。',
+      '金瞳半眯，他说"……礼物我收了，账还记着"。',
+      '尾巴尖在你手背上敲了一下，他转身把礼物藏好。'
+    ],
+    sleepy: [
+      '他接过礼物，迷迷糊糊地蹭了蹭你手心。',
+      '尾巴软软地卷住礼物，也卷住你的手指。',
+      '他打了个哈欠，把礼物垫在下巴下面，说"晚安"。',
+      '金瞳半睁，他说"明天再看……现在只想卷着你"。',
+      '龙角低垂，他把礼物和尾巴一起缠在你身上。',
+      '他接过礼物后眼睛又闭上了，尾巴卷住你手腕。',
+      '他嗅了嗅，尾巴软软地拍地，像在说"困了，明天"。',
+      '尾巴把礼物卷到身侧，他趴在上面，秒睡。',
+      '他低头看礼物，金瞳暗下去，尾巴缠住你腰。',
+      '尾巴卷住礼物和你手指，他说"……收了，抱我睡"。',
+      '他接过礼物后愣了一下，尾巴卷住你脚踝。',
+      '龙角蹭了蹭礼物，他打了个哈欠，尾巴铺在地上。',
+      '他看了你一眼，尾巴缠紧，像在说"别走，陪我"。',
+      '金瞳半睁，他说"……礼物明天拆，今天抱我"。',
+      '尾巴尖在你手背上敲了一下，他把脸埋进你颈窝。'
+    ],
+    calm: [
+      '他接过礼物，金瞳浮起一点光，尾巴轻摆。',
+      '龙角蹭了蹭礼物，又蹭了蹭你的手。',
+      '尾巴卷住礼物，往自己方向拉了拉，也往你方向推。',
+      '他低头嗅闻，尾巴在地面敲出满意的节拍。',
+      '金瞳微眯，他说"你怎么知道我喜欢这个"。',
+      '他接过礼物后尾巴卷成心形，维持了三秒。',
+      '他嗅了嗅，龙角蹭了蹭礼物，尾巴尖在你手边晃。',
+      '尾巴把礼物卷到身前，他护着，但也给你看。',
+      '他低头看礼物，金瞳里的光浮起来，尾巴轻摆。',
+      '尾巴卷住礼物和你手腕，他说"……谢谢，刚好想要这个"。',
+      '他接过礼物后愣了一下，尾巴拍地，像在说"开心"。',
+      '龙角低垂，他把礼物贴在胸口，尾巴护住。',
+      '他看了你一眼，尾巴缠住你的手指，维持了很久。',
+      '金瞳微眯，他说"……下次不用送，你来就行"。',
+      '尾巴尖在你手背上敲了一下，他低头继续看礼物。'
+    ],
+    happy: [
+      '他接过礼物，尾巴卷住你的腰，把你拉过来。',
+      '金瞳里的光烧起来，他低头把龙角凑到你手边。',
+      '他卷住礼物，第一时间给你看，说"你看，亮不亮"。',
+      '尾巴尖在你手心里画圈，写着"开心"。',
+      '他亲了亲礼物，又亲了亲你指尖。',
+      '他接过礼物后尾巴卷成心形，维持了很久。',
+      '他嗅了嗅，龙角蹭了蹭礼物，尾巴缠住你腰。',
+      '尾巴把礼物举起来，他像只炫耀的龙。',
+      '他低头看礼物，金瞳弯成月牙，尾巴拍地。',
+      '尾巴卷住礼物和你手腕，他说"……你送的，最好看"。',
+      '他接过礼物后愣了一下，然后把你卷进怀里。',
+      '龙角低垂，他把礼物贴在胸口，尾巴缠紧。',
+      '他看了你一眼，尾巴缠住你的手指，亲了一下。',
+      '金瞳弯成月牙，他说"……下次送你自己，我更开心"。',
+      '尾巴尖在你手背上敲了一下，他低头蹭你额头。'
+    ],
+    clingy: [
+      '他接过礼物，尾巴把你整个圈进怀里。',
+      '金瞳只映着你，他说"礼物不如你"。',
+      '他卷住礼物，却把你缠得更紧。',
+      '龙角抵住你额头，他说"再送一个，送我你"。',
+      '尾巴尖在你唇边扫过，他说"这个礼物，我收一辈子"。',
+      '他接过礼物后尾巴缠成茧，把你和礼物包在一起。',
+      '他嗅了嗅，龙角蹭了蹭礼物，尾巴缠住你腰到腿。',
+      '尾巴把礼物卷到身前，他护着，但也给你看。',
+      '他低头看礼物，金瞳烧得滚烫，尾巴缠紧。',
+      '尾巴卷住礼物和你手腕，他说"……你比礼物重要"。',
+      '他接过礼物后愣了一下，然后亲了你额头。',
+      '龙角低垂，他把礼物贴在胸口，尾巴缠住你腰。',
+      '他看了你一眼，尾巴缠住你的手指，咬了一下。',
+      '金瞳烧得滚烫，他说"……下次送你自己，我收一辈子"。',
+      '尾巴尖在你唇边扫过，他说"……礼物我收了，你我也收了"。'
+    ]
+  },
+  nightWatch: {
+    irritable: [
+      '他蜷睡着，呼吸很重，尾巴偶尔烦躁地拍地。',
+      '你守着他，焰香淡得几乎闻不见。',
+      '他皱了皱眉，尾巴卷紧又松开，像在梦里还在生气。',
+      '龙角上的光泽暗着，你伸手想碰，又缩回来。',
+      '你守夜时，他无意识地往你这边蹭了蹭，又僵住。',
+      '他翻了个身，尾巴拍地，像在梦里还在抗议什么。',
+      '金瞳在眼皮底下动了动，他在做梦，尾巴卷紧。',
+      '你守着他，他呼吸时重时轻，像在梦里还在烦躁。',
+      '龙角歪向一边，他睡得不安稳，尾巴护住全身。',
+      '你守夜时，他无意识地把你往怀里拉了一下，又推开。',
+      '他蜷得比平时紧，尾巴竖成直线，像在防御。',
+      '焰香淡得像要消散，你守着他，像守着一座沉默的金山。',
+      '他尾巴尖偶尔抽动，像在梦里还在拍地。',
+      '龙角上的纹路在暗光下若隐若现，他睡得不安稳。',
+      '你守夜时，他无意识地哼了一声，尾巴卷住你手指又松开。'
+    ],
+    sleepy: [
+      '他蜷睡着，尾巴软软地铺在地上，像一条金色的河。',
+      '你守着他，呼吸声绵长，你数着他的呼吸。',
+      '他卷了卷尾巴，梦里可能在卷你的手指。',
+      '龙角歪向一边，你伸手扶正，他哼了一声。',
+      '你守夜时，他无意识地往你手心蹭了蹭下巴。',
+      '他翻了个身，尾巴软软地缠住你脚踝，像条围巾。',
+      '金瞳完全闭上，尾巴尖偶尔抽一下，像在梦里跑步。',
+      '你守着他，他呼吸变得均匀，尾巴铺成扇形。',
+      '龙角蹭了蹭你手心，他无意识地往你这边蹭了蹭。',
+      '你守夜时，他尾巴卷住你手腕，维持了很久。',
+      '他蜷得比平时松，尾巴软软地铺在地上，像信任这个世界。',
+      '焰香淡得刚好能闻见，你守着他，像守着一座温柔的金山。',
+      '他尾巴尖在你手背上扫过，最后一下，然后静止。',
+      '龙角歪向你这边，他睡得毫无防备，像只大号猫。',
+      '你守夜时，他无意识地把你往怀里拉，尾巴缠住你腰。'
+    ],
+    calm: [
+      '他蜷成一圈，尾巴盖鼻，金瞳暗成微光。',
+      '你守着他，焰香变得极淡，像退潮。',
+      '尾巴尖偶尔抽动，可能在梦里卷住了什么。',
+      '龙角垂在地面，你伸手擦了擦上面的灰。',
+      '你守夜时，他无意识地卷住你的手指，维持了很久。',
+      '他翻了个身，尾巴铺在地上，像条安静的河流。',
+      '金瞳完全闭上，尾巴尖偶尔敲一下地面。',
+      '你守着他，他呼吸平稳，尾巴不动。',
+      '龙角上的光泽暗下去，像熄灭的烛火。',
+      '你守夜时，他无意识地往你这边蹭了蹭。',
+      '他蜷得刚刚好，尾巴盖在身上，像盖了条金色的被子。',
+      '焰香淡得像要消散，你守着他，像守着一座安静的金山。',
+      '他尾巴尖在你脚边扫过，最后一下，然后静止。',
+      '龙角歪向一边，他睡得毫无防备，像信任这个世界。',
+      '你守夜时，他无意识地卷住你的手指，像在说"别走"。'
+    ],
+    happy: [
+      '他蜷睡着，尾巴卷住你的手腕，不肯松。',
+      '你守着他，焰香淡得刚好能闻见，混着你的味道。',
+      '他卷了卷尾巴，梦里在叫你的名字，声音很轻。',
+      '龙角垂在地面，熔金色微微亮，像舍不得熄灭的烛。',
+      '你守夜时，他无意识地把你往怀里拉。',
+      '他翻了个身，尾巴缠住你腰，像怕你跑了。',
+      '金瞳完全闭上，尾巴尖却在你手边轻拍，像在说晚安。',
+      '你守着他，他呼吸平稳，尾巴卷紧。',
+      '龙角朝着你这边，熔金色微光像舍不得熄灭的灯。',
+      '你守夜时，他无意识地亲了亲你额头，嘴唇动了动。',
+      '他蜷得比平时松，因为知道你在，尾巴护住你。',
+      '焰香淡得刚好能闻见，你守着他，像守着一座温暖的金山。',
+      '他尾巴尖在你唇边扫过，最后一下，然后他睡着了。',
+      '龙角垂在你肩窝，熔金色只为你亮，连睡都偏心。',
+      '你守夜时，他无意识地把你按进怀里，像在说"抱紧"。'
+    ],
+    clingy: [
+      '他蜷成一圈，尾巴把你整个圈进怀里睡。',
+      '你守着他，焰香浓得只包围你一个人，像龙巢。',
+      '他卷了卷尾巴，梦里在亲你，嘴唇动了动。',
+      '龙角垂在你肩窝，熔金色只为你亮，连睡都偏心。',
+      '你守夜时，他无意识地往你颈窝里钻，像在说"别走"。',
+      '他翻个身都要带着你，尾巴缠住你腰不让你动。',
+      '金瞳完全闭上，尾巴却缠得你喘不过气。',
+      '你守着他，他呼吸绵长，尾巴缠了一圈又一圈。',
+      '龙角抵住你额头，熔金色亮着，像在说"我在"。',
+      '你守夜时，他无意识地把你按进怀里，亲了亲你额头。',
+      '他蜷得紧，因为怕一松手你就没了，尾巴缠成茧。',
+      '焰香浓得只包围你，你守着他，像守着一座只属于你的金山。',
+      '他尾巴尖在你心口画圈，写着"我的，我的"。',
+      '龙角垂在你肩窝，你守着他，他梦里还在叫你的名字。',
+      '你守夜时，他无意识地抱紧你，说梦话"……抱紧"。'
+    ]
+  },
+  stealKiss: {
+    irritable: [
+      '你偷亲他，他猛地睁眼，金瞳里烧着被打扰的烦躁。',
+      '尾巴僵住，他瞪着你，说"……你趁我睡着干什么"。',
+      '他卷住你，力道大得发疼，然后亲回来，带着报复。',
+      '龙角抵住你额头，他说"醒了，你负责哄"。',
+      '他把你按进尾巴里，说"亲完还想跑？"',
+      '你偷亲完他尾巴竖成直线，像根金色的棍子。',
+      '他瞪着你，焰香里混着火星，空气温度骤升。',
+      '尾巴卷住你手腕，力道大得像在说"你完了"。',
+      '他低哼了一声，金瞳缩成竖线，像要喷火。',
+      '你偷亲完他愣了三秒，尾巴拍地，意思是"绝交三秒"。',
+      '他甩了甩头，龙角上的光泽变成暗红色。',
+      '金瞳里烧着烦躁的光，他说"……再偷亲，我就把你卷成粽子"。',
+      '他尾巴护住全身，转身背对你，像只被惹毛的猫。',
+      '你偷亲完他转身就走，尾巴僵直，像在说"别跟来"。',
+      '他偏开头，尾巴尖在你脚边扫过，力道大得像在驱赶。'
+    ],
+    sleepy: [
+      '你偷亲他，他迷迷糊糊地回吻，以为是在梦里。',
+      '尾巴软软地卷住你，他闭着眼说"……再来一下"。',
+      '他蹭了蹭你，龙角在你唇边擦过，又睡过去。',
+      '金瞳睁开一条缝，认出是你，尾巴缠紧。',
+      '他把你当成抱枕，亲完把你卷进怀里继续睡。',
+      '你偷亲完他尾巴软软地缠住你，像在说"继续"。',
+      '他眯着眼，尾巴软软地拍地，像在说"好梦"。',
+      '尾巴尖在你手心里挠了一下，他翻了个身又睡过去。',
+      '他把你卷进怀里，尾巴缠住你腰到腿，秒睡。',
+      '你偷亲完他愣了一下，尾巴尖在你手背上敲了一下，像在说"乖"。',
+      '他打了个哈欠，尾巴铺在地上，像条金色的河。',
+      '金瞳半睁，他说"……再来一下，我就醒了，你负责"。',
+      '他尾巴卷成松松的圈，把你圈在里面，继续睡。',
+      '你偷亲完他往你怀里拱了拱，尾巴缠住你腰。',
+      '他偏开头，尾巴尖在你脚边扫过，力道轻得像羽毛。'
+    ],
+    calm: [
+      '你偷亲他，他缓缓睁眼，金瞳里浮起一点无奈的光。',
+      '尾巴卷住你，他说"……偷亲是要被发现的"。',
+      '他回吻得很轻，像在确认是不是梦。',
+      '龙角蹭了蹭你下巴，他说"醒了，负责哄我睡"。',
+      '他把你圈在尾巴里，说"再亲一下，我就继续睡"。',
+      '你偷亲完他尾巴卷住你腰，像在说"抱紧，我脆弱"。',
+      '他眯着眼，尾巴软软地缠住你手腕，像在说"再来一次"。',
+      '尾巴尖在你手心里挠了一下，他舔了舔你指尖。',
+      '他把你卷进怀里，尾巴缠住你腰，像在说"利息"。',
+      '你偷亲完他愣了一下，尾巴尖在你手背上敲了一下，算预约。',
+      '他打了个哈欠，尾巴铺在地上，像条金色的河。',
+      '金瞳微眯，他说"……偷亲？亲一下，我就原谅你"。',
+      '他尾巴卷成松松的圈，把你圈在里面，像在说"继续"。',
+      '你偷亲完他往你怀里拱了拱，尾巴缠住你脖子。',
+      '他偏开头，尾巴尖在你脚边扫过，力道刚好。'
+    ],
+    happy: [
+      '你偷亲他，他睁眼，金瞳里烧着戏谑的光。',
+      '尾巴卷住你，他说"……抓到你了，小偷"。',
+      '他反亲回来，力道比你的重，像在说"利息"。',
+      '龙角抵住你唇，他说"偷亲一个，要赔两个"。',
+      '他把你按进怀里，说"赔不起，就留下来"。',
+      '你偷亲完他尾巴卷住你腰，像在说"抱紧，我脆弱"。',
+      '他眯着眼，尾巴软软地缠住你手腕，像在说"再来一次"。',
+      '尾巴尖在你手心里挠了一下，他舔了舔你指尖。',
+      '他把你卷进怀里，尾巴缠住你腰，像在说"利息"。',
+      '你偷亲完他愣了一下，尾巴尖在你手背上敲了一下，算盖章。',
+      '他打了个哈欠，尾巴铺在地上，像条金色的河。',
+      '金瞳弯成月牙，他说"……偷亲？亲一下，我就原谅你"。',
+      '他尾巴卷成心形，把你圈在里面，像在说"继续"。',
+      '你偷亲完他往你怀里拱了拱，尾巴缠住你脖子。',
+      '他偏开头，尾巴尖在你脚边扫过，力道刚好。'
+    ],
+    clingy: [
+      '你偷亲他，他睁眼，金瞳里只映着你，说"……终于"。',
+      '尾巴缠紧你的腰，他说"我装睡很久了"。',
+      '他回吻得很深，像等这一刻等了一整夜。',
+      '龙角抵住你额头，他说"下次不用偷，直接亲"。',
+      '他把你整个卷进尾巴里，说"今晚不准走了"。',
+      '你偷亲完他尾巴卷住你腰，像在说"抱紧，我脆弱"。',
+      '他眯着眼，尾巴软软地缠住你手腕，像在说"再来一次"。',
+      '尾巴尖在你手心里挠了一下，他舔了舔你指尖。',
+      '他把你卷进怀里，尾巴缠住你腰，像在说"利息"。',
+      '你偷亲完他愣了一下，尾巴尖在你手背上敲了一下，算盖章。',
+      '他打了个哈欠，尾巴铺在地上，像条金色的河。',
+      '金瞳烧得滚烫，他说"……偷亲？亲一下，我就原谅你"。',
+      '他尾巴卷成心形，把你圈在里面，像在说"继续"。',
+      '你偷亲完他往你怀里拱了拱，尾巴缠住你脖子。',
+      '他偏开头，尾巴尖在你脚边扫过，力道刚好。'
+    ]
+  },
+  nightTail: {
+    irritable: [
+      '你偷偷卷他尾巴，他尾巴僵了一瞬，把你卷住不放。',
+      '金瞳没睁，尾巴却缠住你的手腕，像在警告。',
+      '他无意识地把你往怀里拉，尾巴卷成圈。',
+      '你动了一下，他尾巴缠得更紧，说梦话"……别闹"。',
+      '你卷住尾巴尖，他整条尾巴缠上来，把你困住。',
+      '你卷他尾巴时他皱了皱眉，尾巴拍地，像在抗议。',
+      '金瞳在眼皮底下动了动，他尾巴卷住你腰，力道大。',
+      '他无意识地把你往怀里拉了一下，又僵住，尾巴竖着。',
+      '你卷住尾巴尖，他整条尾巴僵成直线，像根棍子。',
+      '你动了一下，他尾巴缠得更紧，说梦话"……再闹，扔出去"。',
+      '他翻了个身，尾巴护住全身，像道金色的栅栏。',
+      '你卷他尾巴时他低哼了一声，尾巴卷住你手腕。',
+      '金瞳没睁，尾巴却缠住你脖子，像在警告。',
+      '他无意识地把你往怀里拉，尾巴卷成圈，像在说"我的"。',
+      '你卷住尾巴尖，他整条尾巴缠上来，把你困在怀里。'
+    ],
+    sleepy: [
+      '你偷偷卷他尾巴，他尾巴软软地缠住你手指。',
+      '金瞳没睁，尾巴却卷住你的手腕，像在说"一起睡"。',
+      '他无意识地蹭了蹭你，尾巴卷成松散的圈。',
+      '你动了一下，他尾巴拍地，又卷回来。',
+      '你卷住尾巴尖，他整条尾巴铺在你身上，像被子。',
+      '你卷他尾巴时他哼了一声，尾巴软软地缠住你腰。',
+      '金瞳在眼皮底下动了动，他尾巴卷住你腰，力道很软。',
+      '他无意识地往你这边蹭了蹭，尾巴卷成松松的圈。',
+      '你卷住尾巴尖，他整条尾巴软软地铺在你身上。',
+      '你动了一下，他尾巴拍地，又卷回来，像在说"别走"。',
+      '他翻了个身，尾巴软软地缠住你脚踝，像条围巾。',
+      '你卷他尾巴时他打了个哈欠，尾巴卷住你手腕。',
+      '金瞳没睁，尾巴却缠住你脖子，像在说"一起睡"。',
+      '他无意识地把你往怀里拉，尾巴卷成圈，像在说"抱紧"。',
+      '你卷住尾巴尖，他整条尾巴铺在你身上，像金色的被子。'
+    ],
+    calm: [
+      '你偷偷卷他尾巴，他尾巴卷住你，维持了三秒。',
+      '金瞳没睁，尾巴却确认了你的温度。',
+      '他无意识地往你这边蹭了蹭，尾巴缠住你的衣角。',
+      '你动了一下，他尾巴尖在你手背上敲了一下。',
+      '你卷住尾巴尖，他整条尾巴绕上来，像守护什么。',
+      '你卷他尾巴时他尾巴轻摆，像在说"知道了"。',
+      '金瞳在眼皮底下动了动，他尾巴卷住你腰，力道刚好。',
+      '他无意识地往你这边蹭了蹭，尾巴缠住你的手指。',
+      '你卷住尾巴尖，他整条尾巴绕上来，像条金色的河。',
+      '你动了一下，他尾巴尖在你手背上敲了一下，像在说"乖"。',
+      '他翻了个身，尾巴铺在地上，像条安静的河流。',
+      '你卷他尾巴时他哼了一声，尾巴卷住你手腕。',
+      '金瞳没睁，尾巴却缠住你脖子，像在说"在呢"。',
+      '他无意识地把你往怀里拉，尾巴卷成圈，像在说"守护"。',
+      '你卷住尾巴尖，他整条尾巴绕上来，把你圈住。'
+    ],
+    happy: [
+      '你偷偷卷他尾巴，他尾巴卷住你，往怀里拉。',
+      '金瞳没睁，尾巴却在笑，轻轻拍地。',
+      '他无意识地亲了亲你额头，尾巴缠紧。',
+      '你动了一下，他尾巴缠得更紧，说梦话"……在呢"。',
+      '你卷住尾巴尖，他整条尾巴把你圈进怀里。',
+      '你卷他尾巴时他尾巴卷成心形，维持了很久。',
+      '金瞳在眼皮底下动了动，他尾巴卷住你腰，像在说"抱紧"。',
+      '他无意识地往你这边蹭了蹭，尾巴缠住你的腰。',
+      '你卷住尾巴尖，他整条尾巴绕上来，像条金色的河。',
+      '你动了一下，他尾巴缠得更紧，说梦话"……别走"。',
+      '他翻了个身，尾巴缠住你腰，像怕你跑了。',
+      '你卷他尾巴时他笑了笑，尾巴卷住你手腕。',
+      '金瞳没睁，尾巴却缠住你脖子，像在说"我的"。',
+      '他无意识地把你往怀里拉，尾巴卷成圈，像在说"抱紧"。',
+      '你卷住尾巴尖，他整条尾巴把你圈进怀里，像龙护宝。'
+    ],
+    clingy: [
+      '你偷偷卷他尾巴，他尾巴把你整个缠住，像早就等着。',
+      '金瞳没睁，尾巴却卷住你的腰到腿，不肯松。',
+      '他无意识地把你按进怀里，尾巴缠了一圈又一圈。',
+      '你动了一下，他尾巴缠得更紧，说梦话"……别走"。',
+      '你卷住尾巴尖，他整条尾巴把你裹成茧。',
+      '你卷他尾巴时他尾巴缠成茧，把你和尾巴包在一起。',
+      '金瞳在眼皮底下动了动，他尾巴卷住你腰，像在说"终于"。',
+      '他无意识地往你这边蹭了蹭，尾巴缠住你的腰到腿。',
+      '你卷住尾巴尖，他整条尾巴绕上来，像条金色的河。',
+      '你动了一下，他尾巴缠得更紧，说梦话"……抱紧"。',
+      '他翻了个身，尾巴缠住你腰到腿，像要织成茧。',
+      '你卷他尾巴时他亲了亲你额头，尾巴卷住你脖子。',
+      '金瞳没睁，尾巴却缠住你腰到腿，像在说"我的"。',
+      '他无意识地把你往怀里拉，尾巴卷成圈，像在说"一辈子"。',
+      '你卷住尾巴尖，他整条尾巴把你裹成茧，像龙护宝。'
+    ]
+  },
+  nightPhoto: {
+    irritable: [
+      '你拍他睡颜，他皱了皱眉，尾巴烦躁地拍地，差点醒。',
+      '金瞳半睁了一瞬，又闭上，尾巴卷紧。',
+      '你收起手机，他无意识地把你往怀里拉，像在报复。',
+      '龙角歪着，你拍了一张，他哼了一声。',
+      '你守夜拍照，他尾巴护住脸，不让你拍。',
+      '你拍他睡颜时他翻了个身，尾巴拍地，像在抗议。',
+      '金瞳在眼皮底下动了动，他尾巴卷住你手腕，力道大。',
+      '你收起手机，他无意识地把你往怀里拉了一下，又推开。',
+      '龙角歪向一边，你拍了一张，他皱着眉，像在说"别吵"。',
+      '你守夜拍照，他尾巴护住脸，像只闹脾气的猫。',
+      '你拍他睡颜时他低哼了一声，尾巴竖成直线。',
+      '金瞳半睁了一瞬，他说梦话"……删了，不然咬你"。',
+      '你收起手机，他无意识地把你往怀里拉，尾巴缠紧。',
+      '龙角歪着，你拍了一张，他翻身，尾巴拍地。',
+      '你守夜拍照，他尾巴护住全身，像道金色的栅栏。'
+    ],
+    sleepy: [
+      '你拍他睡颜，他打了个哈欠，尾巴软软地卷住你。',
+      '金瞳没睁，尾巴却缠住你的手腕，说梦话"……拍好看点"。',
+      '你收起手机，他无意识地蹭了蹭你手心。',
+      '龙角歪向一边，你拍了一张，他笑了笑，在梦里。',
+      '你守夜拍照，他尾巴卷住手机，不让你收起来。',
+      '你拍他睡颜时他翻了个身，尾巴软软地缠住你脚踝。',
+      '金瞳在眼皮底下动了动，他尾巴卷住你腰，像在说"继续拍"。',
+      '你收起手机，他无意识地把你往怀里拉，尾巴缠紧。',
+      '龙角歪向你这边，你拍了一张，他睡得毫无防备。',
+      '你守夜拍照，他尾巴卷住手机，像在说"设成壁纸"。',
+      '你拍他睡颜时他哼了一声，尾巴软软地拍地。',
+      '金瞳没睁，他说梦话"……拍我，也要拍你"。',
+      '你收起手机，他无意识地蹭了蹭你颈窝。',
+      '龙角歪向一边，你拍了一张，他翻身，尾巴铺成扇形。',
+      '你守夜拍照，他尾巴卷住你手腕，像在说"别走，继续拍"。'
+    ],
+    calm: [
+      '你拍他睡颜，他尾巴尖动了动，没醒。',
+      '金瞳暗着，尾巴却卷住你的手指，维持了很久。',
+      '你收起手机，他无意识地往你这边蹭了蹭。',
+      '龙角垂在地面，你拍了一张，熔金色微光刚好。',
+      '你守夜拍照，他尾巴卷住你，像在说"拍完了陪我"。',
+      '你拍他睡颜时他翻了个身，尾巴铺在地上，像条安静的河流。',
+      '金瞳完全闭上，尾巴尖偶尔敲一下地面。',
+      '你收起手机，他无意识地卷住你的手指，像在说"别走"。',
+      '龙角歪向一边，你拍了一张，他睡得毫无防备。',
+      '你守夜拍照，他尾巴卷住你脚踝，像在说"继续拍"。',
+      '你拍他睡颜时他哼了一声，尾巴轻摆。',
+      '金瞳没睁，尾巴却缠住你脖子，像在说"在呢"。',
+      '你收起手机，他无意识地把你往怀里拉，尾巴缠紧。',
+      '龙角垂在地面，你拍了一张，熔金色微光像舍不得熄灭。',
+      '你守夜拍照，他尾巴卷住你手腕，像在说"拍完了，抱我"。'
+    ],
+    happy: [
+      '你拍他睡颜，他笑了笑，在梦里，尾巴轻摆。',
+      '金瞳没睁，尾巴却卷住你的腰，说梦话"……发给我"。',
+      '你收起手机，他无意识地把你拉进怀里。',
+      '龙角垂在地面，你拍了一张，他刚好翻身，角度完美。',
+      '你守夜拍照，他尾巴卷住你，说梦话"……设成壁纸"。',
+      '你拍他睡颜时他翻了个身，尾巴缠住你腰，像怕你跑了。',
+      '金瞳在眼皮底下动了动，他在笑，尾巴卷成心形。',
+      '你收起手机，他无意识地亲了亲你额头，尾巴缠紧。',
+      '龙角朝着你这边，你拍了一张，熔金色微光像舍不得熄灭。',
+      '你守夜拍照，他尾巴卷住你手腕，像在说"每天拍一张"。',
+      '你拍他睡颜时他哼了一声，尾巴在你腿边扫过。',
+      '金瞳没睁，他说梦话"……拍我，也要拍你，合照"。',
+      '你收起手机，他无意识地把你按进怀里，尾巴缠成茧。',
+      '龙角垂在你肩窝，你拍了一张，他刚好卷住你，像合照。',
+      '你守夜拍照，他尾巴卷住你腰，说梦话"……每天拍，拍到老"。'
+    ],
+    clingy: [
+      '你拍他睡颜，他嘴唇动了动，说梦话"……拍我，也要拍你"。',
+      '金瞳没睁，尾巴却卷住你的手腕，说"一起拍"。',
+      '你收起手机，他无意识地把你按进怀里，亲了亲你额头。',
+      '龙角垂在你肩窝，你拍了一张，他刚好卷住你，像合照。',
+      '你守夜拍照，他尾巴卷住你，说梦话"……每天拍一张"。',
+      '你拍他睡颜时他翻了个身，尾巴缠住你腰到腿，不肯松。',
+      '金瞳在眼皮底下动了动，他在亲你，嘴唇动了动。',
+      '你收起手机，他无意识地把你整个卷进尾巴里。',
+      '龙角抵住你额头，你拍了一张，他刚好抱紧你，像合照。',
+      '你守夜拍照，他尾巴卷住你手腕，说梦话"……拍到老"。',
+      '你拍他睡颜时他哼了一声，尾巴在你心口画圈。',
+      '金瞳没睁，他说梦话"……拍我，也要拍你，设成壁纸"。',
+      '你收起手机，他无意识地把你按进怀里，尾巴缠成茧。',
+      '龙角垂在你肩窝，你拍了一张，他尾巴卷住你，像在说"我的"。',
+      '你守夜拍照，他尾巴卷住你腰，说梦话"……每天拍，拍到下辈子"。'
+    ]
+  }
+};
+
+let game = {
+  currency: 100,
+  days: 1,
+  stats: {
+    hunger: 0, energy: 90, intimacy: 0, mood: 50,
+    kiss: 0, hug: 0, feed: 0, care: 0, sleep: 0, polish: 0, flame: 0,
+    sichuan: 0, perfectRoast: 0, shiny: 0, magmaSleep: 0, orangeStolen: 0,
+    tease: 0, nightWatch: 0, stealKissSuccess: 0, stealKissFail: 0
+  },
+  flags: {
+    sleeping: false, honeyBoost: false, magmaLamp: false, papaSlept: false,
+    hasRing: false, gaveRing: false, hasNecklace: false, hasScale: false,
+    hasHairTie: false, hasLoveLetter: false, citrusCount: 0, careStreak: 0, equalDays: 0,
+    lastLogin: Date.now(), flameToday: 0,
+    today: new Date().toDateString(),
+    loginClaimed: false,
+    sleepPhotos: 0,
+    lastMoodChange: Date.now()
+  },
+  inventory: {},
+  hoard: { coin: 0, gem: 0, orange: 0, bottle: 0, hairTie: 0, scale: 0, crystal: 0, yarn: 0, loveLetter: 0, key: 0, puzzle: 0 },
+  achievements: [],
+  
+  lastSave: Date.now()
+};
+
+function addInventory(id, count) {
+  game.inventory[id] = (game.inventory[id] || 0) + count;
+}
+
+function init() {
+
+  loadGame();
+  initParticles();
+  renderFoods();
+  renderTease();
+  renderShop();
+  renderInventory();
+  renderCollection();
+  renderAchievements();
+  startMoodCountdown();
+  startIdleLines();
+  updateUI();
+  setNarrative('idle');
+
+  const today = new Date().toDateString();
+  if (game.flags.today !== today) {
+    game.flags.today = today;
+    game.flags.flameToday = 0;
+    game.flags.equalDays++;
+    game.days++;
+    game.flags.loginClaimed = false;
+  }
+  if (!game.flags.loginClaimed) {
+    game.flags.loginClaimed = true;
+    const loginReward = 10 + Math.floor(game.days / 2) * 5;
+    setTimeout(() => {
+      dropCrystal(loginReward, '相伴第' + game.days + '天，赫尔心情很好，送你龙晶');
+    }, 800);
+  }
+
+  const now = Date.now();
+  const offline = Math.floor((now - game.lastSave) / 1000);
+  if (offline > 60) decay(offline);
+
+  setInterval(saveGame, 30000);
+  setInterval(() => { decay(10); moodDrift(); }, 10000);
+  setInterval(spawnHoard, 60000);
+  checkAchievement('first-day');
+
+  // 单击/双击事件绑定到整个 character-area
+  let clickCount = 0;
+  let clickTimer = null;
+  const charArea = document.getElementById('character-area');
+  charArea.addEventListener('click', function(e) {
+    clickCount++;
+    if (clickCount === 1) {
+      clickTimer = setTimeout(() => {
+        const tailZone = document.getElementById('tail-zone');
+        const rect = tailZone.getBoundingClientRect();
+        const inTail = e.clientX >= rect.left && e.clientX <= rect.right && e.clientY >= rect.top && e.clientY <= rect.bottom;
+        if (inTail) {
+          handleTailZoneClick(e);
+        } else {
+          handleHerlClick(e);
+        }
+        clickCount = 0;
+      }, 250);
+    } else if (clickCount >= 2) {
+      clearTimeout(clickTimer);
+      handleChestDblClick(e);
+      clickCount = 0;
+    }
+  });
+}
+
+function initParticles() {
+  const container = document.getElementById('particles');
+  for (let i = 0; i < 40; i++) {
+    const p = document.createElement('div');
+    p.className = 'particle';
+    p.style.left = Math.random() * 100 + '%';
+    p.style.animationDuration = (8 + Math.random() * 12) + 's';
+    p.style.animationDelay = Math.random() * 10 + 's';
+    p.style.width = (2 + Math.random() * 4) + 'px';
+    p.style.height = p.style.width;
+    container.appendChild(p);
+  }
+}
+
+function updateUI() {
+  document.getElementById('crystal-count').textContent = game.currency;
+  document.getElementById('day-count').textContent = game.days;
+  document.getElementById('hunger-val').textContent = Math.floor(game.stats.hunger) + '%';
+  document.getElementById('hunger-bar').style.width = game.stats.hunger + '%';
+  document.getElementById('energy-val').textContent = Math.floor(game.stats.energy) + '%';
+  document.getElementById('energy-bar').style.width = game.stats.energy + '%';
+  document.getElementById('intimacy-val').textContent = Math.floor(game.stats.intimacy) + '%';
+  document.getElementById('intimacy-bar').style.width = game.stats.intimacy + '%';
+
+  const mood = game.stats.mood;
+  const moodState = getMoodState();
+  document.getElementById('mood-val').textContent = Math.floor(mood) + '%';
+  const moodBar = document.getElementById('mood-bar');
+  moodBar.style.width = mood + '%';
+  moodBar.className = 'stat-fill ' + getMoodColorClass(moodState);
+
+  const moodTag = document.getElementById('mood-tag');
+  moodTag.textContent = getMoodLabel(moodState);
+  moodTag.className = getMoodColorClass(moodState);
+
+  const herl = document.getElementById('herl');
+  const sleepBtn = document.getElementById('sleep-btn-text');
+  const dayBtns = document.querySelectorAll('.day-btn');
+  const nightBtns = document.querySelectorAll('.night-btn');
+
+  if (game.flags.sleeping) {
+    herl.classList.add('sleeping');
+    sleepBtn.textContent = '唤醒';
+    document.body.classList.add('night-mode');
+    dayBtns.forEach(b => b.style.display = 'none');
+    nightBtns.forEach(b => b.style.display = 'flex');
+  } else {
+    herl.classList.remove('sleeping');
+    sleepBtn.textContent = '睡觉';
+    document.body.classList.remove('night-mode');
+    dayBtns.forEach(b => b.style.display = 'flex');
+    nightBtns.forEach(b => b.style.display = 'none');
+  }
+
+  const companionBtn = document.getElementById('companion-btn');
+  const companionText = document.getElementById('companion-text');
+  if (companionBtn && companionText) {
+    if (game.flags.companionActive) {
+      companionText.textContent = '陪伴中';
+      companionBtn.classList.add('primary');
+    } else {
+      companionText.textContent = '陪伴模式';
+      companionBtn.classList.remove('primary');
+    }
+  }
+}
+
+function setNarrative(type, custom) {
+  const el = document.getElementById('narrative-text');
+  el.style.opacity = 0;
+  setTimeout(() => {
+    if (custom) {
+      el.textContent = custom;
+    } else {
+      const mood = getMoodState();
+      const pool = NARRATIVES[type];
+      if (!pool) {
+        el.textContent = '他把尾巴尖递给你，金瞳懒洋洋地抬了一下。';
+        el.style.opacity = 1;
+        return;
+      }
+      let list;
+      if (Array.isArray(pool)) {
+        list = pool;
+      } else {
+        list = pool[mood] || pool.calm || pool[Object.keys(pool)[0]];
+      }
+      if (Array.isArray(list)) {
+        el.textContent = list[Math.floor(Math.random() * list.length)];
+      } else {
+        // nested by mood then by action id
+        const sub = list[Object.keys(list)[0]];
+        el.textContent = sub[Math.floor(Math.random() * sub.length)];
+      }
+    }
+    el.style.opacity = 1;
+  }, 300);
+}
+
+function setTeaseNarrative(teaseId) {
+  const mood = getMoodState();
+  const pool = NARRATIVES.tease[mood];
+  if (!pool) return;
+  const list = pool[teaseId];
+  if (!list) return;
+  const el = document.getElementById('narrative-text');
+  el.style.opacity = 0;
+  setTimeout(() => {
+    el.textContent = list[Math.floor(Math.random() * list.length)];
+    el.style.opacity = 1;
+  }, 300);
+}
+
+function closeModal(id) {
+  document.getElementById(id).classList.remove('active');
+}
+
+function showNotify(text) {
+  const el = document.getElementById('notification');
+  el.textContent = text;
+  el.classList.add('show');
+  setTimeout(() => el.classList.remove('show'), 2500);
+}
+
+function decay(seconds) {
+  const rate = seconds / 3600;
+  game.stats.hunger = Math.min(100, game.stats.hunger + rate * 30);
+  game.stats.energy = Math.max(0, game.stats.energy - rate * 5);
+  if (game.stats.mood > 50) game.stats.mood -= rate * 0.3;
+  else if (game.stats.mood < 50) game.stats.mood += rate * 0.2;
+  if (game.stats.hunger > 80 || game.stats.energy < 20) {
+    game.stats.mood = Math.max(0, game.stats.mood - rate * 3);
+  }
+  updateUI();
+}
+
+function moodDrift() {
+  // 每10秒心情小幅度随机波动（更温和）
+  const rate = game.flags.companionActive ? (game.flags.companionRate / 100) : 1;
+  const drift = (Math.random() - 0.5) * 3 * rate;
+  game.stats.mood = Math.max(0, Math.min(100, game.stats.mood + drift));
+  // 高饥饿会烦躁（轻微，受陪伴模式速率影响）
+  if (game.stats.hunger > 70) game.stats.mood = Math.max(0, game.stats.mood - 1 * rate);
+  // 低精力会困倦（轻微）
+  if (game.stats.energy < 30) game.stats.mood = Math.max(0, Math.min(100, game.stats.mood - 1 * rate));
+  updateUI();
+}
+
+function unlockRandomLine() {
+  const lines = [
+    '龙族从不轻易许诺，但许诺了就是永恒。',
+    '焰香是我灵魂的温度，而你让它更暖。',
+    '尾巴卷住你的时候，我比拥有整座金山还满足。',
+    '金瞳里只映得出你一个人。',
+    'Vorel thrak nar\'kaar——你教我的，我记得。'
+  ];
+  const line = lines[Math.floor(Math.random() * lines.length)];
+  setNarrative('idle', line);
+  showNotify('解锁了新台词');
+}
+
+/* ===== 喂食 ===== */
+function openFoodPanel() {
+  if (game.flags.sleeping) { showNotify('赫尔在睡觉，不要打扰他'); return; }
+  document.getElementById('food-modal').classList.add('active');
+}
+
+function renderFoods() {
+  const el = document.getElementById('food-items');
+  if (!el) return;
+  el.innerHTML = FOODS.map(f => {
+    const isHated = isHatedFood(f);
+    return `
+      <div class="food-item ${isHated ? 'disliked' : ''}" onclick="feed('${f.id}')">
+        <div class="food-icon">${f.icon}</div>
+        <div class="food-name">${f.name}</div>
+        <div class="food-desc">${f.desc}</div>
+        ${f.roastable ? '<div style="margin-top:6px;font-size:11px;color:var(--gold);">可焰息烘焙</div>' : ''}
+      </div>
+    `;
+  }).join('');
+}
+
+function feed(foodId) {
+  closeModal('food-modal');
+  const food = FOODS.find(f => f.id === foodId);
+  if (!food) return;
+  if (game.flags.sleeping) { showNotify('赫尔在睡觉'); return; }
+
+  const mood = getMoodState();
+
+  // 神秘龙食随机化
+  let actualHunger = food.hunger;
+  let actualMood = food.mood;
+  let actualIntimacy = food.intimacy;
+  let actualEnergy = food.energy;
+
+  if (food.tags.includes('random')) {
+    actualHunger = (Math.random() > 0.5 ? 1 : -1) * (Math.floor(Math.random() * 20) + 5);
+    actualMood = (Math.random() > 0.5 ? 1 : -1) * (Math.floor(Math.random() * 15) + 5);
+    actualIntimacy = (Math.random() > 0.5 ? 1 : -1) * (Math.floor(Math.random() * 15) + 1);
+    actualEnergy = (Math.random() > 0.5 ? 1 : -1) * (Math.floor(Math.random() * 10) + 5);
+  }
+
+  // 连续喂食检测
+  if (lastFedFood === food.id) {
+    foodRepeatCount++;
+  } else {
+    lastFedFood = food.id;
+    foodRepeatCount = 1;
+  }
+  if (foodRepeatCount >= 4 && actualMood > 0) {
+    actualMood = Math.floor(actualMood / 2);
+  }
+
+  // 黏人状态加成
+  if (mood === 'clingy') {
+    actualMood += 3;
+  }
+
+  // 烦躁状态喂讨厌食物
+  if (mood === 'irritable' && isHatedFood(food)) {
+    actualMood -= 5;
+  }
+
+  // 应用数值
+  game.stats.hunger = Math.max(0, Math.min(100, game.stats.hunger + actualHunger));
+  game.stats.intimacy = Math.max(0, Math.min(100, game.stats.intimacy + Math.min(actualIntimacy, 4)));
+  game.stats.energy = Math.max(0, Math.min(100, game.stats.energy + actualEnergy));
+  game.stats.mood = Math.max(0, Math.min(100, game.stats.mood + Math.min(actualMood, 8)));
+  game.stats.energy = Math.max(0, game.stats.energy - 1);
+
+  game.stats.feed++;
+  if (food.tags.includes('spicy')) game.stats.sichuan++;
+  if (food.tags.includes('citrus') || food.id === 'orange') game.flags.citrusCount++;
+
+  const herl = document.getElementById('herl');
+  herl.classList.remove('eating');
+  void herl.offsetWidth;
+  herl.classList.add('eating');
+  setTimeout(() => herl.classList.remove('eating'), 600);
+
+  if (actualMood > 0 && Math.random() < 0.3) {
+    const bonus = 2 + Math.floor(Math.random() * 4);
+    setTimeout(() => dropCrystal(bonus, '赫尔吃得很开心，尾巴甩出几颗龙晶'), 600);
+  }
+
+  if (food.roastable) {
+    setTimeout(() => {
+      if (confirm('要让赫尔用焰息代烤吗？')) {
+        doRoast(food);
+        return;
+      }
+      finishFeed(food, actualMood > 0);
+    }, 100);
+    return;
+  }
+  finishFeed(food, actualMood > 0);
+}
+
+function doRoast(food) {
+  const quality = Math.random();
+  if (quality > 0.7) {
+    game.stats.intimacy = Math.min(100, game.stats.intimacy + 3);
+    game.stats.perfectRoast++;
+    game.stats.hunger = Math.max(0, game.stats.hunger - 10);
+    dropCrystal(5, '焦香度完美！赫尔得意地甩出龙晶');
+    setNarrative('feed');
+  } else if (quality > 0.3) {
+    game.stats.intimacy = Math.min(100, game.stats.intimacy + 2);
+    showNotify('烤得刚好，赫尔很满意');
+    setNarrative('feed');
+  } else {
+    game.stats.intimacy = Math.max(0, game.stats.intimacy - 1);
+    showNotify('烤糊了...赫尔心虚地藏起糊掉的部分');
+    setNarrative('feed');
+  }
+  checkAchievement('chef');
+  checkAchievement('sichuan');
+  updateUI();
+  saveGame();
+}
+
+function finishFeed(food, isPositive) {
+  if (isPositive) {
+    setNarrative('feed');
+    showNotify('投喂了' + food.name);
+  } else {
+    setNarrative('feedDislike');
+    showNotify('赫尔对' + food.name + '反应冷淡');
+    game.flags.equalDays = 0;
+  }
+  checkAchievement('sichuan');
+  updateUI();
+  saveGame();
+}
+
+/* ===== 亲亲 ===== */
+function doKiss() {
+  if (game.flags.sleeping) { showNotify('赫尔在睡觉'); return; }
+  const mood = getMoodState();
+  const mod = MOOD_EFFECTS[mood].kiss || 0;
+  game.stats.kiss++;
+  let intimacyGain = Math.min(Math.max(mod + 1, 2), 4);
+  let moodGain = mod > 0 ? Math.min(8, 6 + mod) : mod;
+  game.stats.intimacy = Math.max(0, Math.min(100, game.stats.intimacy + intimacyGain));
+  game.stats.mood = Math.max(0, Math.min(100, game.stats.mood + moodGain));
+  game.stats.energy = Math.max(0, game.stats.energy - 2);
+
+  const herl = document.getElementById('herl');
+  herl.classList.remove('kissing');
+  void herl.offsetWidth;
+  herl.classList.add('kissing');
+  setTimeout(() => herl.classList.remove('kissing'), 800);
+
+  if (game.stats.intimacy > 60 && Math.random() < 0.25) {
+    dropCrystal(3, '赫尔亲完害羞，尾巴尖卷着龙晶给你');
+  }
+
+  setNarrative('kiss');
+  showNotify('亲亲 × ' + game.stats.kiss);
+  checkAchievement('dragon-words');
+  updateUI();
+  saveGame();
+}
+
+/* ===== 抱抱 ===== */
+function doHug() {
+  if (game.flags.sleeping) { showNotify('赫尔在睡觉'); return; }
+  const mood = getMoodState();
+  const mod = MOOD_EFFECTS[mood].hug || 0;
+  game.stats.hug++;
+  let intimacyGain = Math.min(mod, 2);
+  let moodGain = mod > 0 ? Math.min(4, 2 + mod) : mod;
+  game.stats.intimacy = Math.max(0, Math.min(100, game.stats.intimacy + intimacyGain));
+  game.stats.mood = Math.max(0, Math.min(100, game.stats.mood + moodGain));
+  game.stats.energy = Math.min(100, game.stats.energy + 8);
+
+  const herl = document.getElementById('herl');
+  herl.classList.remove('hugging');
+  void herl.offsetWidth;
+  herl.classList.add('hugging');
+  setTimeout(() => herl.classList.remove('hugging'), 1200);
+
+  if (game.stats.intimacy > 50 && Math.random() < 0.2) {
+    dropCrystal(4, '抱抱时赫尔尾巴里掉出龙晶，假装不是故意的');
+  }
+
+  setNarrative('hug');
+  showNotify('抱抱～尾巴卷得很紧');
+  updateUI();
+  saveGame();
+}
+
+/* ===== 捉弄系统 ===== */
+function openTeasePanel() {
+  if (game.flags.sleeping) { showNotify('赫尔在睡觉，捉弄他会记仇的'); return; }
+  document.getElementById('tease-modal').classList.add('active');
+}
+
+function renderTease() {
+  const el = document.getElementById('tease-options');
+  el.innerHTML = TEASE_OPTIONS.map(t => {
+    return `
+      <div class="tease-item" onclick="doTease('${t.id}')">
+        <div class="tease-icon">${t.icon}</div>
+        <div class="tease-name">${t.name}</div>
+        <div class="tease-desc">${t.desc}</div>
+      </div>
+    `;
+  }).join('');
+}
+
+function doTease(teaseId) {
+  closeModal('tease-modal');
+  if (game.flags.sleeping) return;
+  const tease = TEASE_OPTIONS.find(t => t.id === teaseId);
+  if (!tease) return;
+  const mood = getMoodState();
+  const eff = tease.effects[mood];
+
+  game.stats.tease++;
+  game.stats.mood = Math.max(0, Math.min(100, game.stats.mood + Math.min(eff.mood * 2, 8)));
+  game.stats.intimacy = Math.max(0, Math.min(100, game.stats.intimacy + Math.min(eff.intimacy, 4)));
+  game.stats.energy = Math.max(0, game.stats.energy - 2);
+
+  const herl = document.getElementById('herl');
+  herl.classList.remove('teasing');
+  void herl.offsetWidth;
+  herl.classList.add('teasing');
+  setTimeout(() => herl.classList.remove('teasing'), 700);
+
+  setTeaseNarrative(teaseId);
+  showNotify('捉弄了赫尔：' + tease.name);
+
+  if (eff.intimacy < -3) {
+    game.flags.equalDays = 0;
+    showNotify('赫尔记仇了，亲密度下降');
+  } else if (eff.intimacy > 0) {
+    showNotify('赫尔嘴上不说，尾巴诚实地卷住了你');
+  }
+
+  checkAchievement('tease-master');
+  updateUI();
+  saveGame();
+}
+
+/* ===== 送礼系统 ===== */
+function openInventory() {
+  renderInventory();
+  document.getElementById('inventory-modal').classList.add('active');
+}
+
+function renderInventory() {
+  const el = document.getElementById('inventory-items');
+  const emptyEl = document.getElementById('inventory-empty');
+  const items = [];
+  for (const [id, count] of Object.entries(game.inventory)) {
+    if (count > 0) {
+      const shopItem = SHOP_ITEMS.find(s => s.id === id);
+      if (shopItem) items.push({ ...shopItem, count });
+    }
+  }
+  if (items.length === 0) {
+    el.innerHTML = '';
+    emptyEl.style.display = 'block';
+  } else {
+    emptyEl.style.display = 'none';
+    el.innerHTML = items.map(item => `
+      <div class="inventory-item" onclick="giveGift('${item.id}')">
+        <div style="font-size:32px;margin-bottom:8px;">${item.icon}</div>
+        <div style="font-weight:600;font-size:14px;">${item.name}</div>
+        <div style="font-size:11px;color:var(--text-light);margin-top:4px;">${item.desc}</div>
+        <div class="count">持有 ${item.count}</div>
+      </div>
+    `).join('');
+  }
+}
+
+function giveGift(itemId) {
+  if (!game.inventory[itemId] || game.inventory[itemId] <= 0) {
+    showNotify('背包里没有这个物品了');
+    return;
+  }
+  if (game.flags.sleeping) { showNotify('赫尔在睡觉，先唤醒他'); return; }
+
+  game.inventory[itemId]--;
+  const mood = getMoodState();
+  const mod = MOOD_EFFECTS[mood].gift || 0;
+  const giftInfo = GIFT_EFFECTS[itemId] || { base: 3, text: '他收下了礼物，尾巴轻摆。' };
+
+  let intimacyGain = Math.min(giftInfo.base + mod, 4);
+  if (itemId === 'ring') {
+    game.flags.gaveRing = true;
+    intimacyGain = 4;
+    game.flags.hasRing = true;
+  }
+  if (itemId === 'blanket') {
+    game.flags.papaSlept = true;
+  }
+
+  game.stats.intimacy = Math.max(0, Math.min(100, game.stats.intimacy + intimacyGain));
+  game.stats.mood = Math.min(100, game.stats.mood + 8);
+
+  const herl = document.getElementById('herl');
+  herl.classList.remove('gifting');
+  void herl.offsetWidth;
+  herl.classList.add('gifting');
+  setTimeout(() => herl.classList.remove('gifting'), 1000);
+
+  closeModal('inventory-modal');
+  document.getElementById('inventory-modal').classList.remove('active');
+  setTimeout(() => showSpeechBubble(giftInfo.text), 150);
+  showNotify('送出' + (SHOP_ITEMS.find(s => s.id === itemId)?.name || '礼物'));
+
+  if (Math.random() < 0.4) {
+    dropCrystal(3 + Math.floor(Math.random() * 5), '赫尔收到礼物，尾巴甩出龙晶');
+  }
+
+  checkAchievement('ring');
+  checkAchievement('papa');
+  renderInventory();
+  updateUI();
+  saveGame();
+}
+
+/* ===== 夜间玩法 ===== */
+function nightWatch() {
+  game.stats.nightWatch++;
+  game.stats.energy = Math.max(0, game.stats.energy - 2);
+  game.stats.mood = Math.min(100, game.stats.mood + 8);
+  setNarrative('nightWatch');
+  showNotify('你守着赫尔，他睡得很沉');
+  checkAchievement('night-watcher');
+  updateUI();
+  saveGame();
+}
+
+function nightStealKiss() {
+  const mood = getMoodState();
+  const baseSuccess = 0.5;
+  const moodMod = (mood === 'sleepy' || mood === 'clingy') ? 0.2 : (mood === 'irritable' ? -0.3 : 0);
+  const success = Math.random() < (baseSuccess + moodMod);
+
+  if (success) {
+    game.stats.stealKissSuccess++;
+    const mod = MOOD_EFFECTS[mood].stealKiss || 1;
+    game.stats.intimacy = Math.max(0, Math.min(100, game.stats.intimacy + Math.min(mod, 4)));
+    game.stats.mood = Math.min(100, game.stats.mood + Math.min(6, 8));
+    game.stats.kiss++;
+    setNarrative('stealKiss');
+    showNotify('偷亲成功！赫尔睫毛颤了一下');
+    checkAchievement('steal-kiss');
+    checkAchievement('dragon-words');
+  } else {
+    game.stats.stealKissFail++;
+    game.stats.intimacy = Math.max(0, game.stats.intimacy - 1);
+    game.flags.sleeping = false;
+    game.stats.energy = Math.min(100, game.stats.energy + 30);
+    setNarrative('stealKiss');
+    showNotify('偷亲被抓包！赫尔醒了');
+    updateUI();
+  }
+  saveGame();
+}
+
+function nightTail() {
+  const mood = getMoodState();
+  const mod = MOOD_EFFECTS[mood].tail || 0;
+  game.stats.intimacy = Math.max(0, Math.min(100, game.stats.intimacy + mod));
+  game.stats.mood = Math.min(100, game.stats.mood + 6);
+  setNarrative('nightTail');
+  showNotify('你偷偷卷住他的尾巴，尾巴缠了回来');
+  updateUI();
+  saveGame();
+}
+
+function nightPhoto() {
+  game.flags.sleepPhotos = (game.flags.sleepPhotos || 0) + 1;
+  game.stats.mood = Math.min(100, game.stats.mood + 12);
+  setNarrative('nightPhoto');
+  showNotify('拍了一张睡颜，收藏到藏品柜');
+  updateUI();
+  saveGame();
+}
+
+/* ===== 龙鳞护理 ===== */
+function openCare() {
+  if (game.flags.sleeping) { showNotify('赫尔在睡觉'); return; }
+  document.getElementById('care-modal').classList.add('active');
+}
+
+let careScore = 0;
+function handleCareMove(e) {
+  const rect = e.currentTarget.getBoundingClientRect();
+  const x = e.clientX - rect.left;
+  const y = e.clientY - rect.top;
+  const particle = document.createElement('div');
+  particle.className = 'care-particle';
+  particle.style.left = x + 'px';
+  particle.style.top = y + 'px';
+  e.currentTarget.appendChild(particle);
+  setTimeout(() => particle.remove(), 2000);
+}
+
+function handleCareClick(e) {
+  careScore++;
+  if (careScore > 10) {
+    showNotify('龙鳞变得闪闪发亮！');
+  }
+}
+
+function useCareOil() {
+  if (game.inventory.oil > 0) {
+    game.inventory.oil--;
+    game.flags.careStreak++;
+    game.stats.intimacy = Math.min(100, game.stats.intimacy + 4);
+    game.stats.mood = Math.min(100, game.stats.mood + 8);
+    showNotify('使用了龙鳞护理油，鳞片反光度提升');
+    setNarrative('care');
+    checkAchievement('shine');
+    updateUI();
+    saveGame();
+  } else {
+    showNotify('没有护理油了，去商店购买');
+  }
+}
+
+function finishCare() {
+  closeModal('care-modal');
+  game.stats.care++;
+  const mood = getMoodState();
+  const mod = MOOD_EFFECTS[mood].care || 0;
+  game.stats.intimacy = Math.max(0, Math.min(100, game.stats.intimacy + mod));
+  game.stats.energy = Math.max(0, game.stats.energy - 5);
+  game.stats.mood = Math.min(100, game.stats.mood + 12);
+  setNarrative('care');
+  showNotify('龙鳞护理完成');
+  if (Math.random() < 0.3) dropCrystal(3, '护理完赫尔心情大好，送你龙晶');
+  careScore = 0;
+  updateUI();
+  saveGame();
+}
+
+/* ===== 睡觉/唤醒 ===== */
+function toggleSleep() {
+  if (game.flags.sleeping) {
+    game.flags.sleeping = false;
+    game.stats.energy = Math.min(100, game.stats.energy + 30);
+    game.stats.hunger = Math.min(100, game.stats.hunger + 10);
+    game.stats.mood = Math.min(100, game.stats.mood + 15);
+    setNarrative('wake');
+    showNotify('赫尔醒了，焰香重新浓起来');
+  } else {
+    game.flags.sleeping = true;
+    game.stats.energy = Math.min(100, game.stats.energy + 10);
+    game.stats.hunger = Math.max(0, game.stats.hunger - 5);
+    game.stats.mood = Math.max(0, game.stats.mood - 2);
+    if (game.flags.magmaLamp) game.stats.magmaSleep++;
+    setNarrative('sleep');
+    showNotify('赫尔蜷成一圈，尾巴盖鼻');
+    checkAchievement('magma');
+    checkAchievement('papa');
+  }
+  updateUI();
+  saveGame();
+}
+
+/* ===== 龙角抛光 ===== */
+let polishStep = 0;
+let polishScore = 0;
+let hornOilLeft = false;
+let hornOilRight = false;
+
+function openPolish() {
+  if (game.flags.sleeping) { showNotify('赫尔在睡觉'); return; }
+  polishStep = 0;
+  polishScore = 0;
+  hornOilLeft = false;
+  hornOilRight = false;
+  document.getElementById('polish-progress-bar').style.width = '0%';
+  document.getElementById('polish-hint').textContent = '步骤一：点击龙角涂抹护理油';
+  document.getElementById('polish-status').textContent = '';
+  document.getElementById('shine-left').classList.remove('active');
+  document.getElementById('shine-right').classList.remove('active');
+
+  document.getElementById('btn-oil').style.opacity = '1';
+  document.getElementById('btn-oil').style.pointerEvents = 'auto';
+  document.getElementById('btn-rub').style.opacity = '0.4';
+  document.getElementById('btn-rub').style.pointerEvents = 'none';
+  document.getElementById('btn-flame').style.opacity = '0.4';
+  document.getElementById('btn-flame').style.pointerEvents = 'none';
+
+  document.getElementById('polish-modal').classList.add('active');
+}
+
+function closePolish() {
+  closeModal('polish-modal');
+  if (polishStep >= 2) {
+    game.stats.polish++;
+    const quality = polishScore;
+    const mood = getMoodState();
+    const mod = MOOD_EFFECTS[mood].care || 0;
+    if (quality >= 90) {
+      game.stats.intimacy = Math.min(100, game.stats.intimacy + 5 + mod);
+      dropCrystal(6, '抛光完美！赫尔龙角亮得像熔金，甩出龙晶感谢你');
+      setNarrative('polish');
+    } else if (quality >= 60) {
+      game.stats.intimacy = Math.min(100, game.stats.intimacy + 3 + mod);
+      showNotify('抛光不错，龙角覆上淡熔金色');
+      setNarrative('polish');
+    } else {
+      game.stats.intimacy = Math.min(100, game.stats.intimacy + 1 + mod);
+      showNotify('抛光完成，但龙角还有一点点暗');
+      setNarrative('polish');
+    }
+    game.stats.energy = Math.max(0, game.stats.energy - 2);
+    game.stats.mood = Math.min(100, game.stats.mood + 10);
+    updateUI();
+    saveGame();
+  } else if (polishStep > 0) {
+    showNotify('抛光中断了，赫尔有点失落');
+  }
+}
+
+function handleHornClick(e) {
+  e.stopPropagation();
+  if (polishStep !== 0) return;
+  const horn = e.currentTarget;
+  const isLeft = horn.id === 'horn-left';
+
+  const sparkle = document.createElement('div');
+  sparkle.className = 'polish-sparkle';
+  sparkle.style.left = '50%';
+  sparkle.style.top = '50%';
+  horn.appendChild(sparkle);
+  setTimeout(() => sparkle.remove(), 600);
+
+  if (isLeft) hornOilLeft = true;
+  else hornOilRight = true;
+
+  if (hornOilLeft && hornOilRight) {
+    document.getElementById('shine-left').classList.add('active');
+    document.getElementById('shine-right').classList.add('active');
+    polishStep = 1;
+    polishScore += 30;
+    document.getElementById('polish-progress-bar').style.width = '30%';
+    document.getElementById('polish-hint').textContent = '步骤二：快速点击「打圈抛光」按钮摩擦龙角';
+    document.getElementById('btn-oil').style.opacity = '0.4';
+    document.getElementById('btn-oil').style.pointerEvents = 'none';
+    document.getElementById('btn-rub').style.opacity = '1';
+    document.getElementById('btn-rub').style.pointerEvents = 'auto';
+    showNotify('护理油涂好了，龙角开始发亮');
+  } else {
+    showNotify(isLeft ? '左龙角涂好油了，再涂右边' : '右龙角涂好油了，再涂左边');
+  }
+}
+
+function polishStepOil() {
+  if (polishStep !== 0) return;
+  hornOilLeft = true;
+  hornOilRight = true;
+  document.getElementById('shine-left').classList.add('active');
+  document.getElementById('shine-right').classList.add('active');
+  polishStep = 1;
+  polishScore += 20;
+  document.getElementById('polish-progress-bar').style.width = '20%';
+  document.getElementById('polish-hint').textContent = '步骤二：快速点击「打圈抛光」按钮摩擦龙角';
+  document.getElementById('btn-oil').style.opacity = '0.4';
+  document.getElementById('btn-oil').style.pointerEvents = 'none';
+  document.getElementById('btn-rub').style.opacity = '1';
+  document.getElementById('btn-rub').style.pointerEvents = 'auto';
+  showNotify('护理油涂好了（自动），龙角开始发亮');
+}
+
+let rubCount = 0;
+function polishStepRub() {
+  if (polishStep !== 1) return;
+  rubCount++;
+  polishScore += 5;
+
+  const left = document.getElementById('horn-left');
+  const right = document.getElementById('horn-right');
+  left.style.filter = 'brightness(1.3) drop-shadow(0 0 8px rgba(255,179,0,0.6))';
+  right.style.filter = 'brightness(1.3) drop-shadow(0 0 8px rgba(255,179,0,0.6))';
+  setTimeout(() => {
+    left.style.filter = '';
+    right.style.filter = '';
+  }, 150);
+
+  const progress = Math.min(30 + rubCount * 4, 70);
+  document.getElementById('polish-progress-bar').style.width = progress + '%';
+
+  if (rubCount >= 10) {
+    polishStep = 2;
+    document.getElementById('polish-hint').textContent = '步骤三：点击「焰息烘干」让龙角定型';
+    document.getElementById('btn-rub').style.opacity = '0.4';
+    document.getElementById('btn-rub').style.pointerEvents = 'none';
+    document.getElementById('btn-flame').style.opacity = '1';
+    document.getElementById('btn-flame').style.pointerEvents = 'auto';
+    showNotify('抛光完成！龙角已经闪闪发亮');
+    rubCount = 0;
+  } else {
+    const hints = ['继续摩擦...', '龙角越来越亮了', '赫尔眯起眼睛，很舒服', '再擦几下就完美了', '熔金色在浮现'];
+    document.getElementById('polish-status').textContent = hints[Math.floor(Math.random() * hints.length)];
+  }
+}
+
+function polishStepFlame() {
+  if (polishStep !== 2) return;
+  polishScore += 30;
+  document.getElementById('polish-progress-bar').style.width = '100%';
+
+  const left = document.getElementById('horn-left');
+  const right = document.getElementById('horn-right');
+  left.style.filter = 'drop-shadow(0 0 16px rgba(255,179,0,0.9))';
+  right.style.filter = 'drop-shadow(0 0 16px rgba(255,179,0,0.9))';
+  document.getElementById('shine-left').style.opacity = '1';
+  document.getElementById('shine-right').style.opacity = '1';
+
+  document.getElementById('polish-hint').textContent = '完成！龙角覆上熔金色光泽';
+  document.getElementById('btn-flame').style.opacity = '0.4';
+  document.getElementById('btn-flame').style.pointerEvents = 'none';
+  document.getElementById('polish-status').textContent = '赫尔龙角亮得像两根小火炬，持续1小时';
+
+  showNotify('焰息烘干完成！龙角抛光完美');
+
+  setTimeout(() => {
+    left.style.filter = '';
+    right.style.filter = '';
+  }, 5000);
+}
+
+/* ===== 焰息 ===== */
+function handleChestDblClick(e) {
+  e.stopPropagation();
+  if (game.flags.sleeping) return;
+  game.stats.flame++;
+
+  const herl = document.getElementById('herl');
+  herl.classList.remove('flaming');
+  void herl.offsetWidth;
+  herl.classList.add('flaming');
+  setTimeout(() => herl.classList.remove('flaming'), 400);
+
+  const flame = document.getElementById('flame-effect');
+  flame.style.display = 'block';
+  flame.style.left = e.clientX + 'px';
+  flame.style.top = e.clientY + 'px';
+  for (let i = 0; i < 20; i++) {
+    const p = document.createElement('div');
+    p.className = 'flame-particle';
+    const angle = (Math.PI * 2 * i) / 20;
+    const dist = 50 + Math.random() * 60;
+    p.style.setProperty('--tx', Math.cos(angle) * dist + 'px');
+    p.style.setProperty('--ty', Math.sin(angle) * dist + 'px');
+    p.style.animationDelay = Math.random() * 0.2 + 's';
+    flame.appendChild(p);
+  }
+  setTimeout(() => { flame.innerHTML = ''; flame.style.display = 'none'; }, 1000);
+
+  setNarrative('flame');
+  showNotify('焰息吐息');
+  updateUI();
+  saveGame();
+}
+
+/* ===== 尾巴卷物 ===== */
+function handleTailZoneClick(e) {
+  e.stopPropagation();
+  if (game.flags.sleeping) { showNotify('尾巴在睡觉，懒得动'); return; }
+  const mood = getMoodState();
+  if (game.stats.mood < 15) {
+    setNarrative('tail');
+    showNotify('心情太低，赫尔不想动');
+    return;
+  }
+
+  const herl = document.getElementById('herl');
+  herl.classList.remove('tail-wagging');
+  void herl.offsetWidth;
+  herl.classList.add('tail-wagging');
+  setTimeout(() => herl.classList.remove('tail-wagging'), 800);
+
+  const items = [
+    { id: 'coin', icon: '🪙', name: '古老金币', chance: 0.28 },
+    { id: 'gem', icon: '💎', name: '蓝绿宝石', chance: 0.18 },
+    { id: 'hair-tie', icon: '🎀', name: '你的发带', chance: game.stats.intimacy > 60 ? 0.14 : 0 },
+    { id: 'scale', icon: '🟫', name: '龙鳞碎片', chance: 0.14 },
+    { id: 'orange', icon: '🍊', name: '橙子', chance: 0.18 },
+    { id: 'necklace', icon: '✝️', name: '银十字架', chance: game.stats.intimacy > 40 ? 0.08 : 0 }
+  ];
+  const roll = Math.random();
+  let cum = 0, selected = items[0];
+  for (const item of items) {
+    cum += item.chance;
+    if (roll <= cum) { selected = item; break; }
+  }
+
+  game.hoard[selected.id] = (game.hoard[selected.id] || 0) + 1;
+  game.stats.shiny++;
+  game.stats.mood = Math.max(0, game.stats.mood - 1);
+  if (selected.id === 'orange') game.flags.citrusCount++;
+  if (selected.id === 'hair-tie') game.flags.hasHairTie = true;
+  if (selected.id === 'scale') game.flags.hasScale = true;
+  if (selected.id === 'necklace') game.flags.hasNecklace = true;
+  if (selected.id === 'loveLetter') game.flags.hasLoveLetter = true;
+
+  if (selected.id === 'coin') {
+    dropCrystal(3, '尾巴卷住古老金币，赫尔大方地让给你');
+  }
+
+  setNarrative('tail');
+  showNotify('尾巴卷住了' + selected.name);
+  checkAchievement('hoarder');
+  checkAchievement('orange-code');
+  updateUI();
+  saveGame();
+}
+
+function handleHerlClick(e) {
+  if (game.flags.sleeping) return;
+  const mood = getMoodState();
+  const pool = CLICK_LINES[mood] || CLICK_LINES.calm;
+  const text = pool[Math.floor(Math.random() * pool.length)];
+  showSpeechBubble(text);
+
+  if (Math.random() > 0.6) {
+    setNarrative('idle');
+  }
+}
+
+/* =====  hoard 堆 ===== */
+function spawnHoard() {
+  if (game.flags.sleeping) return;
+  const area = document.getElementById('character-area');
+  const items = [
+    { type: 'coin', icon: '🪙' },
+    { type: 'gem', icon: '💎' },
+    { type: 'orange', icon: '🍊' },
+    { type: 'crystal', icon: '🔮' },
+    { type: 'crystal', icon: '🔮' },
+    { type: 'yarn', icon: '🧶' },
+    { type: 'loveLetter', icon: '💌' },
+    { type: 'key', icon: '🗝️' },
+    { type: 'puzzle', icon: '🧩' }
+  ];
+  const roll = items[Math.floor(Math.random() * items.length)];
+  const el = document.createElement('div');
+  el.className = 'hoard-item';
+  el.textContent = roll.icon;
+  el.dataset.type = roll.type;
+  el.style.position = 'absolute';
+  el.style.left = (42 + Math.random() * 16) + '%';
+  el.style.top = (20 + Math.random() * 35) + '%';
+  el.style.transform = 'translate(-50%, -50%) scale(1)';
+  el.style.zIndex = '10';
+  el.style.fontSize = '32px';
+  el.style.filter = 'drop-shadow(0 2px 4px rgba(0,0,0,0.2))';
+  el.style.cursor = 'pointer';
+  el.onclick = (e) => {
+    e.stopPropagation();
+    if (Math.random() > 0.3) {
+      game.hoard[roll.type] = (game.hoard[roll.type] || 0) + 1;
+      showNotify('收入藏品柜：' + roll.icon);
+      if (Math.random() < 0.4) dropCrystal(2, '闪亮物件里藏着龙晶');
+      el.remove();
+    } else {
+      showNotify('赫尔用尾巴护住了：我的，不给');
+      setNarrative('idle');
+    }
+  };
+  area.appendChild(el);
+  if (area.querySelectorAll('.hoard-item').length > 8) {
+    area.querySelector('.hoard-item').remove();
+  }
+}
+
+function addHoardItem(type, count) {
+  game.hoard[type] = (game.hoard[type] || 0) + count;
+  const emojiMap = { coin: '🪙', gem: '💎', orange: '🍊', crystal: '🔮', yarn: '🧶', loveLetter: '💌', key: '🗝️', puzzle: '🧩' };
+  const area = document.getElementById('character-area');
+  for (let i = 0; i < Math.min(count, 5); i++) {
+    const el = document.createElement('div');
+    el.className = 'hoard-item';
+    el.textContent = emojiMap[type] || '✨';
+    el.dataset.type = type;
+    el.style.position = 'absolute';
+    el.style.left = (42 + Math.random() * 16) + '%';
+    el.style.top = (20 + Math.random() * 35) + '%';
+    el.style.transform = 'translate(-50%, -50%) scale(1)';
+    el.style.zIndex = '10';
+    el.style.fontSize = '32px';
+    el.style.filter = 'drop-shadow(0 2px 4px rgba(0,0,0,0.2))';
+    el.style.cursor = 'pointer';
+    el.onclick = (e) => {
+      e.stopPropagation();
+      if (Math.random() > 0.3) {
+        game.hoard[type] = (game.hoard[type] || 0) + 1;
+        showNotify('收入藏品柜：' + (emojiMap[type] || '✨'));
+        if (Math.random() < 0.4) dropCrystal(2, '闪亮物件里藏着龙晶');
+        el.remove();
+      } else {
+        showNotify('赫尔用尾巴护住了：我的，不给');
+        setNarrative('idle');
+      }
+    };
+    area.appendChild(el);
+  }
+}
+
+/* ===== 商店 ===== */
+function openShop() {
+  document.getElementById('shop-modal').classList.add('active');
+}
+
+function renderShop() {
+  const el = document.getElementById('shop-items');
+  el.innerHTML = SHOP_ITEMS.map(item => `
+    <div class="shop-item" onclick="buyItem('${item.id}')">
+      <div style="font-size:32px;margin-bottom:8px;">${item.icon}</div>
+      <div style="font-weight:600;font-size:14px;">${item.name}</div>
+      <div style="font-size:11px;color:var(--text-light);margin-top:4px;">${item.desc}</div>
+      <div class="price">${item.price} 龙晶</div>
+    </div>
+  `).join('');
+}
+
+function buyItem(id) {
+  const item = SHOP_ITEMS.find(i => i.id === id);
+  if (!item) return;
+  if (game.currency < item.price) { showNotify('龙晶不足'); return; }
+  game.currency -= item.price;
+  item.effect();
+  showNotify('购买了' + item.name);
+  updateUI();
+  saveGame();
+}
+
+/* ===== 藏品柜 ===== */
+function openCollection() {
+  renderCollection();
+  document.getElementById('collection-modal').classList.add('active');
+}
+
+function renderCollection() {
+  const el = document.getElementById('collection-items');
+  el.innerHTML = COLLECTIONS.map(c => {
+    const unlocked = c.require();
+    return `
+      <div class="collection-item ${unlocked ? '' : 'locked'}" style="${unlocked ? '' : 'opacity:0.4;filter:grayscale(1)'}" onclick="${unlocked ? `showCollectionDetail('${c.id}')` : ''}">
+        <div class="item-icon">${unlocked ? c.icon : '🔒'}</div>
+        <div class="item-name">${unlocked ? c.name : '???'}</div>
+      </div>
+    `;
+  }).join('');
+}
+
+function showCollectionDetail(id) {
+  const item = COLLECTIONS.find(c => c.id === id);
+  if (item) showNotify(item.name + '：' + item.desc);
+}
+
+function addCollection(id) {
+  if (id === 'ring') game.inventory.hasRing = true;
+}
+
+/* ===== 成就 ===== */
+function openAchievement() {
+  document.getElementById('achievement-modal').classList.add('active');
+}
+
+function renderAchievements() {
+  const el = document.getElementById('achievement-list');
+  el.innerHTML = ACHIEVEMENTS.map(a => {
+    const unlocked = game.achievements.includes(a.id);
+    return `
+      <div class="achievement-card ${unlocked ? 'unlocked' : 'locked'}">
+        <div class="achievement-icon">${unlocked ? '🏆' : '🔒'}</div>
+        <div class="achievement-info">
+          <h4>${a.name}</h4>
+          <p>${a.desc}</p>
+        </div>
+      </div>
+    `;
+  }).join('');
+}
+
+function checkAchievement(id) {
+  if (game.achievements.includes(id)) return;
+  const ach = ACHIEVEMENTS.find(a => a.id === id);
+  if (ach && ach.check()) {
+    game.achievements.push(id);
+    showNotify('解锁成就：' + ach.name);
+    if (ach.line) setNarrative('idle', ach.line);
+    if (ach.reward) dropCrystal(ach.reward, '成就奖励：' + ach.name);
+    renderAchievements();
+    saveGame();
+  }
+}
+
+/* ===== 存档 ===== */
+function saveGame() {
+  game.lastSave = Date.now();
+  localStorage.setItem('herl-game-v2', JSON.stringify(game));
+}
+
+function openCompanion() {
+  document.getElementById('companion-modal').classList.add('active');
+  const slider = document.getElementById('companion-slider');
+  slider.value = game.flags.companionRate;
+  updateCompanionLabel();
+}
+
+function updateCompanionLabel() {
+  const val = document.getElementById('companion-slider').value;
+  const label = document.getElementById('companion-label');
+  const btnText = document.getElementById('companion-toggle-text');
+  if (val == 0) label.textContent = '当前：心情完全不掉';
+  else if (val <= 30) label.textContent = '当前：心情掉得很慢';
+  else if (val <= 70) label.textContent = '当前：心情掉得较慢';
+  else label.textContent = '当前：正常衰减';
+  if (game.flags.companionActive) {
+    btnText.textContent = '关闭陪伴';
+  } else {
+    btnText.textContent = '开启陪伴';
+  }
+}
+
+function toggleCompanionActive() {
+  const slider = document.getElementById('companion-slider');
+  game.flags.companionRate = parseInt(slider.value);
+  game.flags.companionActive = !game.flags.companionActive;
+  updateCompanionLabel();
+  const btn = document.getElementById('companion-btn');
+  const btnText = document.getElementById('companion-text');
+  if (game.flags.companionActive) {
+    btnText.textContent = '陪伴中';
+    btn.classList.add('primary');
+    showNotify('陪伴模式已开启，赫尔安静地守在旁边');
+    startIdleLines();
+  } else {
+    btnText.textContent = '陪伴模式';
+    btn.classList.remove('primary');
+    showNotify('陪伴模式已关闭');
+    startIdleLines();
+  }
+  updateUI();
+  saveGame();
+}
+
+function resetGame() {
+  if (!confirm('确定要重新开始吗？所有进度将会清空。')) return;
+  localStorage.removeItem('herl-game-v2');
+  game = {
+    currency: 100,
+    days: 1,
+    stats: {
+      hunger: 0, energy: 90, intimacy: 0, mood: 50,
+      kiss: 0, hug: 0, feed: 0, care: 0, sleep: 0, polish: 0, flame: 0,
+      sichuan: 0, perfectRoast: 0, shiny: 0, magmaSleep: 0, orangeStolen: 0,
+      tease: 0, nightWatch: 0, stealKissSuccess: 0, stealKissFail: 0
+    },
+    flags: {
+      sleeping: false, honeyBoost: false, magmaLamp: false, papaSlept: false,
+      hasRing: false, gaveRing: false, hasNecklace: false, hasScale: false,
+      hasHairTie: false, hasLoveLetter: false, citrusCount: 0, careStreak: 0, equalDays: 0,
+      lastLogin: Date.now(), flameToday: 0,
+      today: new Date().toDateString(),
+      loginClaimed: false,
+      sleepPhotos: 0,
+      lastMoodChange: Date.now(),
+      companionActive: false,
+      companionRate: 100
+    },
+    inventory: {},
+    hoard: { coin: 0, gem: 0, orange: 0, bottle: 0, hairTie: 0, scale: 0, crystal: 0, yarn: 0, loveLetter: 0, key: 0, puzzle: 0 },
+    achievements: [],
+    
+    lastSave: Date.now()
+  };
+  document.getElementById('hoard-pile').innerHTML = '';
+  updateUI();
+  setNarrative('idle');
+  showNotify('已重新开始，赫尔在等你。');
+  saveGame();
+}
+
+function loadGame() {
+  const saved = localStorage.getItem('herl-game-v2');
+  if (saved) {
+    try {
+      const parsed = JSON.parse(saved);
+      game = { ...game, ...parsed };
+      game.stats = { ...game.stats, ...(parsed.stats || {}) };
+      game.flags = { ...game.flags, ...(parsed.flags || {}) };
+      game.inventory = { ...game.inventory, ...(parsed.inventory || {}) };
+      game.hoard = { ...game.hoard, ...(parsed.hoard || {}) };
+    } catch(e) { console.error('存档损坏', e); }
+  }
+}
+
+/* ===== 暴露到全局 ===== */
+window.openShop = openShop;
+window.openCollection = openCollection;
+window.openAchievement = openAchievement;
+window.openFoodPanel = openFoodPanel;
+window.openCare = openCare;
+window.openPolish = openPolish;
+window.openTeasePanel = openTeasePanel;
+window.openInventory = openInventory;
+window.closeModal = closeModal;
+window.closePolish = closePolish;
+window.feed = feed;
+window.doKiss = doKiss;
+window.doHug = doHug;
+window.doTease = doTease;
+window.toggleSleep = toggleSleep;
+window.nightWatch = nightWatch;
+window.nightStealKiss = nightStealKiss;
+window.nightTail = nightTail;
+window.nightPhoto = nightPhoto;
+window.handleTailZoneClick = handleTailZoneClick;
+window.handleHerlClick = handleHerlClick;
+window.handleChestDblClick = handleChestDblClick;
+window.handleCareMove = handleCareMove;
+window.handleCareClick = handleCareClick;
+window.useCareOil = useCareOil;
+window.finishCare = finishCare;
+window.buyItem = buyItem;
+window.giveGift = giveGift;
+window.showCollectionDetail = showCollectionDetail;
+window.handleHornClick = handleHornClick;
+window.polishStepOil = polishStepOil;
+window.polishStepRub = polishStepRub;
+window.polishStepFlame = polishStepFlame;
+
+/* ===== v3新增：洗澡系统 ===== */
+let bathState = { phase: 'intro', bubbles: [], score: 0, trailProgress: 0, tailCalmCount: 0 };
+let bathTimer = null;
+
+function openBath() {
+  if (game.flags.sleeping) { showNotify('赫尔在睡觉'); return; }
+  bathState = { phase: 'intro', bubbles: [], score: 0, trailProgress: 0, tailCalmCount: 0 };
+  document.getElementById('bath-phase-intro').style.display = 'block';
+  document.getElementById('bath-phase-bubble').style.display = 'none';
+  document.getElementById('bath-phase-trail').style.display = 'none';
+  document.getElementById('bath-phase-shake').style.display = 'none';
+  document.getElementById('bath-modal').classList.add('active');
+}
+
+function closeBath() {
+  closeModal('bath-modal');
+  if (bathTimer) clearInterval(bathTimer);
+  document.querySelectorAll('.bath-bubble').forEach(b => b.remove());
+}
+
+function startBath() {
+  document.getElementById('bath-phase-intro').style.display = 'none';
+  document.getElementById('bath-phase-bubble').style.display = 'block';
+  bathState.phase = 'bubble';
+  bathState.score = 0;
+  let timeLeft = 6;
+  const timerEl = document.getElementById('bubble-timer');
+  const scoreEl = document.getElementById('bubble-score');
+  const container = document.getElementById('bath-phase-bubble');
+
+  const bubbleInterval = setInterval(() => {
+    if (bathState.phase !== 'bubble') { clearInterval(bubbleInterval); return; }
+    const bubble = document.createElement('div');
+    bubble.className = 'bath-bubble';
+    bubble.textContent = ['🫧','✨','💧','🌊'][Math.floor(Math.random()*4)];
+    bubble.style.left = (10 + Math.random() * 80) + '%';
+    bubble.style.top = (20 + Math.random() * 60) + '%';
+    bubble.onclick = (e) => {
+      e.stopPropagation();
+      if (bubble.classList.contains('popped')) return;
+      bubble.classList.add('popped');
+      bathState.score++;
+      scoreEl.textContent = '已消除: ' + bathState.score;
+      setTimeout(() => bubble.remove(), 350);
+    };
+    container.appendChild(bubble);
+    setTimeout(() => { if (bubble.parentNode) bubble.remove(); }, 4000);
+  }, 600);
+
+  bathTimer = setInterval(() => {
+    timeLeft--;
+    timerEl.textContent = timeLeft;
+    if (timeLeft <= 0) {
+      clearInterval(bathTimer);
+      clearInterval(bubbleInterval);
+      setTimeout(() => finishBubblePhase(), 500);
+    }
+  }, 1000);
+}
+
+function finishBubblePhase() {
+  bathState.phase = 'transition';
+  const mood = getMoodState();
+  let transitionText = '';
+  if (mood === 'irritable') {
+    transitionText = '泡泡冲完了……尾巴还在拍地，但至少愿意让碰了。';
+  } else if (mood === 'sleepy') {
+    transitionText = '泡泡冲完了，打了个哈欠，龙角歪向一边……差点又要睡着。';
+  } else if (mood === 'clingy') {
+    transitionText = '泡泡冲完了，尾巴卷住手腕说："……再擦一遍。"';
+  } else {
+    transitionText = '泡泡冲完了，甩了甩头，鳞片上的水珠闪闪发亮。"该擦龙角了。"';
+  }
+
+  document.getElementById('bath-phase-bubble').style.display = 'none';
+  document.getElementById('bath-phase-transition').style.display = 'block';
+  document.getElementById('bath-transition-text').textContent = transitionText;
+}
+
+function enterTrailPhase() {
+  bathState.phase = 'trail';
+  document.getElementById('bath-phase-transition').style.display = 'none';
+  document.getElementById('bath-phase-trail').style.display = 'block';
+  const container = document.getElementById('bath-phase-trail');
+  const path = document.getElementById('trail-path');
+  const finger = document.getElementById('trail-finger');
+  const progressEl = document.getElementById('trail-progress');
+
+  const w = container.clientWidth;
+  const h = container.clientHeight;
+  const points = [];
+  let cx = w * 0.2, cy = h * 0.3;
+  points.push({x: cx, y: cy});
+  for (let i = 0; i < 5; i++) {
+    cx += (Math.random() - 0.3) * w * 0.3;
+    cy += (Math.random() - 0.2) * h * 0.25;
+    cx = Math.max(20, Math.min(w - 20, cx));
+    cy = Math.max(20, Math.min(h - 20, cy));
+    points.push({x: cx, y: cy});
+  }
+
+  const d = points.map((p, i) => (i === 0 ? 'M' : 'L') + p.x + ',' + p.y).join(' ');
+  path.setAttribute('d', d);
+
+  let progress = 0;
+  let visited = new Set();
+  let isTracking = false;
+
+  function getDistance(p1, p2) {
+    return Math.sqrt(Math.pow(p1.x - p2.x, 2) + Math.pow(p1.y - p2.y, 2));
+  }
+
+  function handleStart(e) {
+    isTracking = true;
+    const rect = container.getBoundingClientRect();
+    const clientX = e.touches ? e.touches[0].clientX : e.clientX;
+    const clientY = e.touches ? e.touches[0].clientY : e.clientY;
+    const x = clientX - rect.left;
+    const y = clientY - rect.top;
+    finger.style.display = 'block';
+    finger.style.left = (x - 12) + 'px';
+    finger.style.top = (y - 12) + 'px';
+    if (getDistance({x, y}, points[0]) < 40) visited.add(0);
+  }
+
+  function handleMove(e) {
+    if (!isTracking) return;
+    e.preventDefault();
+    const rect = container.getBoundingClientRect();
+    const clientX = e.touches ? e.touches[0].clientX : e.clientX;
+    const clientY = e.touches ? e.touches[0].clientY : e.clientY;
+    const x = clientX - rect.left;
+    const y = clientY - rect.top;
+    finger.style.left = (x - 12) + 'px';
+    finger.style.top = (y - 12) + 'px';
+
+    for (let i = 0; i < points.length; i++) {
+      if (!visited.has(i) && getDistance({x, y}, points[i]) < 35) {
+        visited.add(i);
+        const dot = document.createElement('div');
+        dot.className = 'trail-dot';
+        dot.style.left = (points[i].x - 4) + 'px';
+        dot.style.top = (points[i].y - 4) + 'px';
+        container.appendChild(dot);
+      }
+    }
+
+    progress = Math.min(100, Math.floor((visited.size / points.length) * 100));
+    progressEl.textContent = '进度: ' + progress + '%';
+
+    if (progress >= 100) {
+      isTracking = false;
+      finger.style.display = 'none';
+      setTimeout(() => finishTrailPhase(), 300);
+    }
+  }
+
+  function handleEnd() {
+    isTracking = false;
+    finger.style.display = 'none';
+  }
+
+  container.addEventListener('mousedown', handleStart);
+  container.addEventListener('mousemove', handleMove);
+  container.addEventListener('mouseup', handleEnd);
+  container.addEventListener('mouseleave', handleEnd);
+  container.addEventListener('touchstart', handleStart, {passive: false});
+  container.addEventListener('touchmove', handleMove, {passive: false});
+  container.addEventListener('touchend', handleEnd);
+
+  bathState.cleanupTrail = () => {
+    container.removeEventListener('mousedown', handleStart);
+    container.removeEventListener('mousemove', handleMove);
+    container.removeEventListener('mouseup', handleEnd);
+    container.removeEventListener('mouseleave', handleEnd);
+    container.removeEventListener('touchstart', handleStart);
+    container.removeEventListener('touchmove', handleMove);
+    container.removeEventListener('touchend', handleEnd);
+    document.querySelectorAll('.trail-dot').forEach(d => d.remove());
+  };
+}
+
+function finishTrailPhase() {
+  if (bathState.cleanupTrail) bathState.cleanupTrail();
+  bathState.phase = 'shake';
+  document.getElementById('bath-phase-trail').style.display = 'none';
+  document.getElementById('bath-phase-shake').style.display = 'block';
+  document.getElementById('bath-result-text').textContent = '赫尔甩身，水珠溅了过来，鳞片闪闪发亮。';
+  const container = document.getElementById('bath-phase-shake');
+  for (let i = 0; i < 8; i++) {
+    const steam = document.createElement('div');
+    steam.className = 'steam-particle';
+    steam.style.left = (30 + Math.random() * 40) + '%';
+    steam.style.bottom = '20%';
+    steam.style.animationDelay = Math.random() * 0.5 + 's';
+    container.appendChild(steam);
+    setTimeout(() => steam.remove(), 2000);
+  }
+}
+
+function finishBath() {
+  closeBath();
+  game.stats.intimacy = Math.min(100, game.stats.intimacy + 4);
+  game.stats.energy = Math.max(0, game.stats.energy - 3);
+  game.stats.mood = Math.min(100, game.stats.mood + 8);
+  game.stats.care++;
+  showNotify('洗澡完成！心情+8 亲密+4');
+  setNarrative('care');
+  if (Math.random() < 0.3) dropCrystal(3, '洗完澡赫尔心情大好');
+  updateUI();
+  saveGame();
+}
+
+window.openBath = openBath;
+window.closeBath = closeBath;
+window.startBath = startBath;
+window.finishBath = finishBath;
+
+
+init();
+</script>
+</body>
+</html>
